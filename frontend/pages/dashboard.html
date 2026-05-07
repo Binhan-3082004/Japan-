@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  NIHONGO WEB — Dashboard (Trang Chủ Sau Đăng Nhập)
+  Route: /dashboard
+  Mô tả: Trang tổng quan học tập:
+         - Header nav (Tổng quan / Học tập / Flashcard / Quiz / Thi thử)
+         - Lời chào động theo giờ + số thẻ cần ôn hôm nay
+         - 4 thẻ thống kê: chuỗi ngày, từ đã học, độ chính xác, đề thi
+         - Section "Tiếp tục học": 3 quick-action cards
+         - Tiến độ theo cấp độ (progress bars N5/N4/N3 Từ vựng + Kanji)
+         - Activity feed: hoạt động gần đây
+  Tham chiếu: ảnh 1 trong spec
+  ============================================================
+-->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Tổng quan học tập tiếng Nhật — Nihongo Web Dashboard" />
+  <title>Tổng Quan — 日本語 Nihongo Web</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/animations.css" />
+  <link rel="stylesheet" href="../styles/components.css" />
+
+  <style>
+    /* ============================================================
+       DASHBOARD-SPECIFIC STYLES
+       ============================================================ */
+
+    /* ---- Page Layout ---- */
+    .page-wrapper {
+      min-height: 100vh;
+      background: var(--color-bg);
+    }
+
+    .page-content {
+      max-width: var(--content-max-width);
+      margin: 0 auto;
+      padding: var(--space-8) var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-8);
+    }
+
+    /* ---- Greeting Section ---- */
+    .greeting-section { }
+
+    .greeting-title {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      color: var(--color-text-primary);
+      margin-bottom: var(--space-1);
+    }
+
+    .greeting-sub {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+    }
+
+    /* ---- Stats Grid (4 thẻ) ---- */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-4);
+    }
+
+    @media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 500px)  { .stats-grid { grid-template-columns: 1fr; } }
+
+    /* Màu icon mỗi stat card */
+    .stat-icon {
+      font-size: 1.25rem;
+      margin-bottom: var(--space-3);
+    }
+
+    /* ---- Section Header ---- */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+    }
+
+    .section-title {
+      font-size: var(--text-lg);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .section-link {
+      font-size: var(--text-sm);
+      color: var(--color-primary);
+      font-weight: var(--font-medium);
+      cursor: pointer;
+    }
+    .section-link:hover { text-decoration: underline; }
+
+    /* ---- Quick Action Cards (Tiếp tục học) ---- */
+    .action-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+    }
+
+    @media (max-width: 768px) { .action-cards { grid-template-columns: 1fr; } }
+
+    .action-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      cursor: pointer;
+      transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      text-decoration: none;
+    }
+
+    .action-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .action-card__icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    /* Màu icon theo loại */
+    .icon-wrap--purple {
+      background: var(--color-purple-light);
+      color: var(--color-purple);
+    }
+    .icon-wrap--accent {
+      background: var(--color-accent-light);
+      color: var(--color-accent);
+    }
+    .icon-wrap--warning {
+      background: var(--color-warning-light);
+      color: var(--color-warning);
+    }
+
+    .action-card__title {
+      font-size: var(--text-base);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .action-card__desc {
+      font-size: var(--text-xs);
+      color: var(--color-text-secondary);
+      line-height: var(--leading-relaxed);
+    }
+
+    .action-card__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+    }
+
+    /* Status badge trên action card */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: var(--font-semibold);
+    }
+
+    .status-pill--primary {
+      background: var(--color-primary-50);
+      color: var(--color-primary-dark);
+    }
+    .status-pill--accent {
+      background: var(--color-accent-light);
+      color: #065f46;
+    }
+    .status-pill--warning {
+      background: var(--color-warning-light);
+      color: #92400e;
+    }
+
+    .arrow-icon {
+      color: var(--color-text-tertiary);
+      font-size: var(--text-lg);
+      transition: transform var(--transition-fast);
+    }
+    .action-card:hover .arrow-icon {
+      transform: translateX(4px);
+      color: var(--color-primary);
+    }
+
+    /* ---- Bottom Section: Progress + Activity ---- */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    /* Progress Section */
+    .progress-section {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      box-shadow: var(--shadow-card);
+    }
+
+    .progress-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    /* Activity Section */
+    .activity-section {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* ---- User Dropdown ---- */
+    .header-actions {
+      position: relative;
+    }
+
+    .user-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 8px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      min-width: 200px;
+      z-index: 50;
+      overflow: hidden;
+    }
+
+    .user-dropdown.show {
+      display: block;
+      animation: fadeInDown 0.2s ease-out;
+    }
+
+    .dropdown-item {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--color-text-primary);
+      transition: background 0.2s;
+    }
+    
+    .dropdown-item:hover {
+      background: var(--color-bg);
+    }
+    
+    .dropdown-item--danger {
+      color: #E24B4A;
+      border-top: 1px solid var(--color-border);
+    }
+  </style>
+</head>
+<body class="page-wrapper">
+
+  <!-- ============================================================
+       HEADER — Navigation bar cố định
+       ============================================================ -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+
+      <!-- Logo + Cấp độ -->
+      <div class="header-brand">
+        <span class="brand-logo">日本語</span>
+        <span class="level-badge" id="user-level">N3</span>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="header-nav" role="navigation" aria-label="Menu chính">
+        <button class="nav-tab is-active" id="nav-overview"
+          onclick="navigateTo('dashboard.html')" aria-current="page">
+          Tổng quan
+        </button>
+        <button class="nav-tab" id="nav-learn"
+          onclick="navigateTo('learn.html')">
+          Học tập
+        </button>
+        <button class="nav-tab" id="nav-flashcard"
+          onclick="navigateTo('flashcard.html')">
+          Flashcard
+        </button>
+        <button class="nav-tab" id="nav-quiz"
+          onclick="navigateTo('quiz.html')">
+          Quiz
+        </button>
+        <button class="nav-tab" id="nav-exam"
+          onclick="navigateTo('exam-play.html')">
+          Thi thử
+        </button>
+      </nav>
+
+      <!-- User Avatar -->
+      <div class="header-actions">
+        <!-- Notification bell -->
+        <button class="btn btn-ghost btn-sm" id="btn-notification"
+          aria-label="Thông báo" title="Thông báo">
+          🔔
+        </button>
+        <!-- Avatar: viết tắt tên người dùng -->
+        <div class="avatar" id="user-avatar"
+          role="button" tabindex="0"
+          aria-label="Menu người dùng"
+          onclick="toggleUserMenu(event)"
+          title="Tài khoản của bạn">
+          TN
+        </div>
+
+        <!-- User Dropdown Menu -->
+        <div class="user-dropdown" id="user-dropdown">
+          <div class="dropdown-item" onclick="navigateTo('profile.html')">Thông tin người dùng</div>
+          <div class="dropdown-item dropdown-item--danger" onclick="logout()">Đăng xuất</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN CONTENT
+       ============================================================ -->
+  <main class="page-content" id="main-content" role="main">
+
+    <!-- ──────────────────────────────────────────────────────────
+         1. GREETING SECTION — lời chào + số thẻ cần ôn
+         ────────────────────────────────────────────────────────── -->
+    <section class="greeting-section animate-fadeInDown" aria-label="Lời chào">
+      <!--
+        Lời chào động: dựa vào giờ hiện tại
+        sáng (5-11), chiều (12-17), tối (18-4)
+        Tên người dùng lấy từ localStorage hoặc API
+      -->
+      <h1 class="greeting-title" id="greeting-title">
+        Chào buổi sáng, Tuấn!
+      </h1>
+      <p class="greeting-sub" id="greeting-sub">
+        Hôm nay bạn có <strong id="due-count">24 thẻ</strong> cần ôn tập. Cùng bắt đầu nhé.
+      </p>
+    </section>
+
+    <!-- ──────────────────────────────────────────────────────────
+         2. STATS GRID — 4 thẻ thống kê tổng quan
+         ────────────────────────────────────────────────────────── -->
+    <section aria-label="Thống kê học tập" class="animate-fadeInUp delay-100">
+      <div class="stats-grid">
+
+        <!-- Stat 1: Chuỗi ngày học -->
+        <article class="stat-card" aria-label="Chuỗi ngày học liên tiếp">
+          <div class="stat-card__label"><strong>Chuỗi ngày học</strong></div>
+          <div class="stat-card__value" id="stat-streak">14<span class="stat-card__unit"> ngày</span></div>
+          <div class="stat-card__sub">Kỷ lục: 21 ngày</div>
+        </article>
+
+        <!-- Stat 2: Từ đã học -->
+        <article class="stat-card" aria-label="Số từ vựng đã học">
+          <div class="stat-card__label"><strong>Từ đã học</strong></div>
+          <div class="stat-card__value" id="stat-words">842</div>
+          <div class="stat-card__sub is-positive">+18 tuần này</div>
+        </article>
+
+        <!-- Stat 3: Độ chính xác Quiz -->
+        <article class="stat-card" aria-label="Độ chính xác Quiz">
+          <div class="stat-card__label"><strong>Độ chính xác Quiz</strong></div>
+          <div class="stat-card__value" id="stat-accuracy">78<span class="stat-card__unit">%</span></div>
+          <div class="stat-card__sub">Tháng trước: 71%</div>
+        </article>
+
+        <!-- Stat 4: Đề thi đã làm -->
+        <article class="stat-card" aria-label="Số đề thi đã làm">
+          <div class="stat-card__label"><strong>Đề thi đã làm</strong></div>
+          <div class="stat-card__value" id="stat-exams">6<span class="stat-card__unit"> đề</span></div>
+          <div class="stat-card__sub">Điểm tốt nhất: 87/120</div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ──────────────────────────────────────────────────────────
+         3. QUICK ACTION CARDS — "Tiếp tục học"
+         3 thẻ gợi ý nhanh dựa trên tiến độ hiện tại
+         ────────────────────────────────────────────────────────── -->
+    <section aria-label="Tiếp tục học" class="animate-fadeInUp delay-200">
+      <div class="section-header">
+        <h2 class="section-title">Tiếp tục học</h2>
+        <span class="section-link" onclick="navigateTo('learn.html')">Xem tất cả →</span>
+      </div>
+
+      <div class="action-cards" role="list">
+
+        <!-- Card 1: Flashcard -->
+        <a class="action-card" href="flashcard.html"
+          role="listitem"
+          aria-label="Flashcard N3 — 24 thẻ cần ôn hôm nay">
+          <div>
+            <div class="action-card__title"><strong>Flashcard N3</strong></div>
+            <div class="action-card__desc">
+              24 thẻ cần ôn tập hôm nay theo lịch spaced repetition
+            </div>
+          </div>
+          <div class="action-card__footer">
+            <span class="status-pill status-pill--primary">24 thẻ hôm nay</span>
+            <span class="arrow-icon" aria-hidden="true">→</span>
+          </div>
+        </a>
+
+        <!-- Card 2: Quiz -->
+        <a class="action-card" href="quiz-play.html"
+          role="listitem"
+          aria-label="Quiz ngữ pháp N3 — Bài 12 đang dở">
+          <div>
+            <div class="action-card__title"><strong>Quiz ngữ pháp N3</strong></div>
+            <div class="action-card__desc">
+              Bài 12: Mệnh đề điều kiện. Còn 8/20 câu chưa hoàn thành
+            </div>
+          </div>
+          <div class="action-card__footer">
+            <span class="status-pill status-pill--accent">Đang dở</span>
+            <span class="arrow-icon" aria-hidden="true">→</span>
+          </div>
+        </a>
+
+        <!-- Card 3: Thi thử -->
+        <a class="action-card" href="exam-play.html"
+          role="listitem"
+          aria-label="Thi thử JLPT N3 — Chưa làm">
+          <div>
+            <div class="action-card__title"><strong>Thi thử JLPT N3</strong></div>
+            <div class="action-card__desc">
+              Đề thi năm 2023 — 110 phút, 3 phần thi đầy đủ
+            </div>
+          </div>
+          <div class="action-card__footer">
+            <span class="status-pill status-pill--warning">Chưa làm</span>
+            <span class="arrow-icon" aria-hidden="true">→</span>
+          </div>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ──────────────────────────────────────────────────────────
+         4. BOTTOM GRID:  Tiến độ | Hoạt động gần đây
+         ────────────────────────────────────────────────────────── -->
+    <div class="bottom-grid animate-fadeInUp delay-300">
+
+      <!-- ---- Progress Section ---- -->
+      <section class="progress-section" aria-label="Tiến độ theo cấp độ">
+        <div class="section-header">
+          <h2 class="section-title">Tiến độ theo cấp độ</h2>
+          <span class="section-link" onclick="navigateTo('learn.html')">Chi tiết</span>
+        </div>
+
+        <div class="progress-list" id="progress-list" role="list">
+          <!--
+            Progress bars được render bằng JavaScript (renderProgressBars)
+            để dễ tái sử dụng và cập nhật dữ liệu động
+          -->
+        </div>
+      </section>
+
+      <!-- ---- Activity Feed ---- -->
+      <section class="activity-section" aria-label="Hoạt động gần đây">
+        <div class="section-header">
+          <h2 class="section-title">Hoạt động gần đây</h2>
+        </div>
+        <ol class="activity-list" id="activity-list" aria-label="Danh sách hoạt động">
+          <!--
+            Activity items được render bằng JavaScript (renderActivity)
+          -->
+        </ol>
+      </section>
+
+    </div><!-- /bottom-grid -->
+
+  </main><!-- /main -->
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- ============================================================
+       SCRIPT — Dashboard Logic
+       ============================================================ -->
+  <script src="../scripts/dashboard.js"></script>
+  <script>
+    // Khởi tạo dashboard khi DOM sẵn sàng
+    document.addEventListener('DOMContentLoaded', initDashboard);
+
+    /** Điều hướng đến trang khác */
+    function navigateTo(page) {
+      window.location.href = page;
+    }
+
+    /** Toggle user dropdown menu */
+    function toggleUserMenu(e) {
+      if(e) e.stopPropagation();
+      const dropdown = document.getElementById('user-dropdown');
+      if (dropdown) {
+        dropdown.classList.toggle('show');
+      }
+    }
+
+    /** Logout logic */
+    function logout() {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('user_name');
+      localStorage.removeItem('user_role');
+      window.location.href = 'login.html';
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      const avatar = document.getElementById('user-avatar');
+      const dropdown = document.getElementById('user-dropdown');
+      if (dropdown && dropdown.classList.contains('show')) {
+        if (!avatar.contains(e.target) && !dropdown.contains(e.target)) {
+          dropdown.classList.remove('show');
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,413 @@
+.page {
+  min-height: 100vh;
+  background: #f5f6fa;
+  color: #1b1b1d;
+}
+
+.shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.header {
+  margin-bottom: 20px;
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  color: #111827;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.content {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.courseGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.courseCard {
+  height: 140px;
+  border: 0;
+  border-radius: 12px;
+  padding: 18px;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.courseCard:hover {
+  transform: translateY(-3px);
+}
+
+.courseCardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.courseMeta {
+  font-size: 13px;
+  opacity: 0.95;
+}
+
+.badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.progressTrack {
+  margin-top: 14px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.courseCardFooter {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.courseCardLocked {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+  position: relative;
+  filter: grayscale(0.35);
+  pointer-events: none;
+}
+
+.courseCardLocked::after {
+  content: '🔒';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 36px;
+  pointer-events: none;
+  filter: grayscale(0) drop-shadow(0 2px 6px rgba(0,0,0,0.3));
+}
+
+.leaderboard {
+  width: 300px;
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.leaderboardHeader {
+  padding: 16px 20px;
+  border-bottom: 1px solid #eceff3;
+}
+
+.leaderboardTitle {
+  margin: 0;
+  font-size: 16px;
+}
+
+.tabs {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tabActive {
+  background: #eeedfe;
+  color: #534ab7;
+}
+
+.tabInactive {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.rankingList {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.emptyRanking {
+  padding: 32px 20px;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.rankingRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  font-size: 13px;
+}
+
+.top1 { background: #faeeda; }
+.top2 { background: #f1efe8; }
+.top3 { background: #faece7; }
+
+.rank {
+  width: 20px;
+  font-weight: 600;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ede9fe;
+  color: #4338ca;
+  font-size: 11px;
+}
+
+.name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.points {
+  color: #ba7517;
+  font-weight: 600;
+}
+
+.myRank {
+  position: sticky;
+  bottom: 0;
+  background: #eeedfe;
+  color: #3c3489;
+  border-top: 1px solid #afa9ec;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.courseHeader {
+  margin-bottom: 20px;
+}
+
+.breadcrumb {
+  color: #6b7280;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.courseTitle {
+  margin: 12px 0 6px;
+  font-size: 26px;
+}
+
+.courseProgress {
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.lessonGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lessonCard {
+  aspect-ratio: 1;
+  min-height: 120px;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  position: relative;
+}
+
+.lessonCardCompleted {
+  border: 1px solid #9fe1cb;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.lessonCardUnlocked {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.lessonCardLocked {
+  border: 1px solid #e5e7eb;
+  background: #f3f4f6;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.lessonIcon {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.newBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #eeedfe;
+  color: #534ab7;
+  font-size: 10px;
+  border-radius: 999px;
+  padding: 2px 6px;
+}
+
+.loadingCard {
+  height: 140px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #edeef2 0%, #f5f6fa 50%, #edeef2 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@media (max-width: 1024px) {
+  .courseGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lessonGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .content {
+    flex-direction: column;
+  }
+
+  .leaderboard {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding-inline: 14px;
+  }
+
+  .lessonGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ── Kanji/Learning Section ── */
+.sectionContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #FFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.navBtn {
+  padding: 8px 18px;
+  border: 1px solid #E5E7EB;
+  background: #FFF;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #374151;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.navBtn:hover:not(:disabled) { border-color: #534AB7; color: #534AB7; }
+.navBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.navBtnComplete {
+  background: #534AB7;
+  color: #FFF;
+  border-color: #534AB7;
+}
+.navBtnComplete:hover:not(:disabled) { background: #4139A0; color: #FFF; }
+
+.progressArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.progressLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.sectionHeader .progressTrack {
+  width: 100%;
+  max-width: 240px;
+  height: 5px;
+  background: #E5E7EB;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 0; /* Reset margin from courseCard */
+}
+
+.sectionHeader .progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #7F77DD, #534AB7);
+  border-radius: 3px;
+  transition: width 0.4s ease;
+}
+
+.contentBody {
+  width: 100%;
+}
+

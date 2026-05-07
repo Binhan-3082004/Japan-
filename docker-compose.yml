@@ -1,0 +1,379 @@
+# ════════════════════════════════════════════════════════
+# NIHONGO WEB — Docker Compose (Production / Base config)
+# Chạy lệnh: docker compose --env-file .env up -d
+# ════════════════════════════════════════════════════════
+
+version: '3.9'
+
+# ─────────────────────────────────────────────────────────
+# NETWORKS — Mạng nội bộ riêng cho các service
+# ─────────────────────────────────────────────────────────
+networks:
+  nihongo-net:
+    driver: bridge
+    name: nihongo-net
+
+# ─────────────────────────────────────────────────────────
+# VOLUMES — Persistent data storage
+# ─────────────────────────────────────────────────────────
+volumes:
+  mysql-identity-data:
+    name: nihongo-mysql-identity
+  mysql-learning-data:
+    name: nihongo-mysql-learning
+  mysql-quiz-data:
+    name: nihongo-mysql-quiz
+  mysql-exam-data:
+    name: nihongo-mysql-exam
+  redis-data:
+    name: nihongo-redis
+  rabbitmq-data:
+    name: nihongo-rabbitmq
+
+services:
+
+  # ═══════════════════════════════════════════════════════
+  # API GATEWAY — Entry point duy nhất (YARP Reverse Proxy)
+  # Port: 5000 → route đến từng service
+  # ═══════════════════════════════════════════════════════
+  gateway:
+    build:
+      context: .
+      dockerfile: src/gateway/ApiGateway/Dockerfile
+    container_name: nihongo-gateway
+    ports:
+      - "${GATEWAY_PORT:-5000}:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+    depends_on:
+      identity-service:
+        condition: service_healthy
+      learning-service:
+        condition: service_healthy
+      quiz-service:
+        condition: service_healthy
+      exam-service:
+        condition: service_healthy
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ═══════════════════════════════════════════════════════
+  # IDENTITY SERVICE — Auth, JWT, User management
+  # POST /api/auth/login, /register, /refresh, /logout
+  # GET/PUT /api/users/me
+  # ═══════════════════════════════════════════════════════
+  identity-service:
+    build:
+      context: .
+      dockerfile: src/services/IdentityService/Dockerfile
+    container_name: nihongo-identity
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      # ── Database ──
+      - ConnectionStrings__DefaultConnection=Server=mysql-identity;Port=3306;Database=identity_db;Uid=root;Pwd=${DB_ROOT_PASSWORD};CharSet=utf8mb4;
+      # ── JWT ──
+      - Jwt__Secret=NihongoWebSecretKeyForJWTAuth2024
+      - Jwt__Issuer=NihongoWeb
+      - Jwt__Audience=NihongoWebUsers
+      - Jwt__AccessTokenExpiresMinutes=${JWT_ACCESS_TOKEN_EXPIRES_MINUTES:-15}
+      - Jwt__RefreshTokenExpiresDays=${JWT_REFRESH_TOKEN_EXPIRES_DAYS:-7}
+      # ── RabbitMQ ──
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_PASS:-guest}
+    depends_on:
+      mysql-identity:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # ═══════════════════════════════════════════════════════
+  # LEARNING SERVICE — Vocabulary, Kanji, Grammar, Flashcard
+  # GET /api/vocabulary, /kanji, /grammar
+  # GET/POST /api/flashcard/due, /review, /stats
+  # ═══════════════════════════════════════════════════════
+  learning-service:
+    build:
+      context: .
+      dockerfile: src/services/LearningService/Dockerfile
+    container_name: nihongo-learning
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      # ── Database ──
+      - ConnectionStrings__DefaultConnection=Server=mysql-learning;Port=3306;Database=learning_db;Uid=root;Pwd=${DB_ROOT_PASSWORD};CharSet=utf8mb4;
+      # ── Redis (cache Flashcard stats) ──
+      - Redis__Connection=redis:6379,password=${REDIS_PASSWORD:-}
+      # ── JWT ──
+      - Jwt__Secret=NihongoWebSecretKeyForJWTAuth2024
+      - Jwt__Issuer=NihongoWeb
+      - Jwt__Audience=NihongoWebUsers
+      # ── RabbitMQ ──
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_PASS:-guest}
+      # ── Internal Service URLs ──
+      - Services__IdentityServiceUrl=http://identity-service:8080
+    depends_on:
+      mysql-learning:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # ═══════════════════════════════════════════════════════
+  # QUIZ SERVICE — Question bank, Attempts, Scoring
+  # GET /api/quiz-sets, POST /start
+  # POST /api/attempts/{id}/submit
+  # ═══════════════════════════════════════════════════════
+  quiz-service:
+    build:
+      context: .
+      dockerfile: src/services/QuizService/Dockerfile
+    container_name: nihongo-quiz
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=mysql-quiz;Port=3306;Database=quiz_db;Uid=root;Pwd=${DB_ROOT_PASSWORD};CharSet=utf8mb4;
+      - Jwt__Secret=${JWT_SECRET}
+      - Jwt__Issuer=NihongoWeb
+      - Jwt__Audience=NihongoWebUsers
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_PASS:-guest}
+    depends_on:
+      mysql-quiz:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # ═══════════════════════════════════════════════════════
+  # EXAM SERVICE — JLPT Exam, Timer, Auto-submit
+  # POST /api/exams/{id}/start
+  # PUT /api/submissions/{id}/save (auto-save 30s)
+  # POST /api/submissions/{id}/submit
+  # ═══════════════════════════════════════════════════════
+  exam-service:
+    build:
+      context: .
+      dockerfile: src/services/ExamService/Dockerfile
+    container_name: nihongo-exam
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=mysql-exam;Port=3306;Database=exam_db;Uid=root;Pwd=${DB_ROOT_PASSWORD};CharSet=utf8mb4;
+      # Redis lưu trạng thái bài thi (key: exam:submission:{id})
+      - Redis__Connection=redis:6379,password=${REDIS_PASSWORD:-}
+      - Jwt__Secret=${JWT_SECRET}
+      - Jwt__Issuer=NihongoWeb
+      - Jwt__Audience=NihongoWebUsers
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_PASS:-guest}
+    depends_on:
+      mysql-exam:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # ═══════════════════════════════════════════════════════
+  # DATABASES — MySQL 8 (mỗi service 1 DB riêng)
+  # Tuân thủ nguyên tắc Database-per-Service của Microservices
+  # ═══════════════════════════════════════════════════════
+
+  # MySQL cho Identity Service
+  mysql-identity:
+    image: mysql:8.0
+    container_name: nihongo-mysql-identity
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: identity_db
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    volumes:
+      - mysql-identity-data:/var/lib/mysql
+      - ./infrastructure/mysql/init/identity:/docker-entrypoint-initdb.d:ro
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+
+  # MySQL cho Learning Service
+  mysql-learning:
+    image: mysql:8.0
+    container_name: nihongo-mysql-learning
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: learning_db
+    volumes:
+      - mysql-learning-data:/var/lib/mysql
+      - ./infrastructure/mysql/init/learning:/docker-entrypoint-initdb.d:ro
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+
+  # MySQL cho Quiz Service
+  mysql-quiz:
+    image: mysql:8.0
+    container_name: nihongo-mysql-quiz
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: quiz_db
+    volumes:
+      - mysql-quiz-data:/var/lib/mysql
+      - ./infrastructure/mysql/init/quiz:/docker-entrypoint-initdb.d:ro
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+
+  # MySQL cho Exam Service
+  mysql-exam:
+    image: mysql:8.0
+    container_name: nihongo-mysql-exam
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: exam_db
+    volumes:
+      - mysql-exam-data:/var/lib/mysql
+      - ./infrastructure/mysql/init/exam:/docker-entrypoint-initdb.d:ro
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+
+  # ═══════════════════════════════════════════════════════
+  # REDIS 7 — Cache + Exam session state
+  # Key pattern: exam:submission:{id}
+  # ═══════════════════════════════════════════════════════
+  redis:
+    image: redis:7-alpine
+    container_name: nihongo-redis
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-}
+      --appendonly yes
+      --save 60 1
+    volumes:
+      - redis-data:/data
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ═══════════════════════════════════════════════════════
+  # RABBITMQ 3 — Async events giữa các service
+  # Events:
+  #   quiz.attempt.submitted   → Learning cập nhật stats
+  #   exam.submission.submitted → Quiz lưu lịch sử câu sai
+  #   user.registered          → Learning khởi tạo flashcard_progress
+  # Management UI: http://localhost:15672
+  # ═══════════════════════════════════════════════════════
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: nihongo-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+      RABBITMQ_DEFAULT_VHOST: nihongo
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "15672:15672"    # Management UI (dev only)
+    networks:
+      - nihongo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s

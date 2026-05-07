@@ -1,0 +1,58 @@
+# ════════════════════════════════════════════════════════
+# NIHONGO WEB — Docker Compose Override (Development)
+# File này ghi đè docker-compose.yml khi chạy dev
+# Chạy: docker compose -f docker-compose.yml -f docker-compose.override.yml up
+# ════════════════════════════════════════════════════════
+
+version: '3.9'
+
+services:
+
+  # ── Dev: Expose thêm port cho services để debug trực tiếp ──
+  identity-service:
+    ports:
+      - "${IDENTITY_PORT:-5001}:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+
+  learning-service:
+    ports:
+      - "${LEARNING_PORT:-5002}:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+
+  quiz-service:
+    ports:
+      - "${QUIZ_PORT:-5003}:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+
+  exam-service:
+    ports:
+      - "${EXAM_PORT:-5004}:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+
+  # ── Dev: Expose MySQL ports để kết nối từ Visual Studio / DBeaver ──
+  mysql-identity:
+    ports:
+      - "3307:3306"   # host:container (tránh conflict với MySQL local)
+
+  mysql-learning:
+    ports:
+      - "3308:3306"
+
+  mysql-quiz:
+    ports:
+      - "3309:3306"
+
+  mysql-exam:
+    ports:
+      - "3310:3306"
+
+  # ── Dev: Expose Redis port ──
+  redis:
+    ports:
+      - "6379:6379"
+
+  # ── Dev: RabbitMQ đã expose 15672 ở base config ──

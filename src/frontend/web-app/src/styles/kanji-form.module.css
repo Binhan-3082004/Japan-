@@ -1,0 +1,224 @@
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: white;
+  width: 700px;
+  max-height: 90vh;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+.header {
+  padding: 20px 25px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #999;
+}
+
+.form {
+  padding: 25px;
+  overflow-y: auto;
+}
+
+.section {
+  margin-bottom: 30px;
+}
+
+.section h3 {
+  font-size: 14px;
+  color: #666;
+  border-bottom: 1px solid #f0f0f0;
+  padding-bottom: 8px;
+  margin-bottom: 15px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.field {
+  margin-bottom: 15px;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 6px;
+}
+
+.field input[type="text"], 
+.field input[type="number"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #eee;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  gap: 20px;
+}
+
+.row > div {
+  flex: 1;
+}
+
+.pillGroup {
+  display: flex;
+  gap: 10px;
+}
+
+.pill {
+  padding: 8px 15px;
+  border: 1.5px solid #eee;
+  background: white;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pillActive {
+  background: #534AB7;
+  color: white;
+  border-color: #534AB7;
+}
+
+.lessonGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.lessonBtn {
+  padding: 10px;
+  border: 1px solid #eee;
+  background: white;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.lessonBtn:hover {
+  border-color: #534AB7;
+}
+
+.lessonBtnActive {
+  background: #f0efff;
+  border-color: #534AB7;
+  color: #534AB7;
+  font-weight: 600;
+}
+
+.kanjiInput {
+  font-size: 24px !important;
+  text-align: center;
+}
+
+.readOnlyInput {
+  background: #f9f9f9;
+  color: #666;
+}
+
+.svgBadge {
+  font-size: 11px;
+  color: #1D9E75;
+  display: block;
+  margin-top: 4px;
+}
+
+.exampleRow {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.exampleRow input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.removeBtn {
+  background: #fff5f5;
+  border: 1px solid #ffe3e3;
+  color: #e03131;
+  border-radius: 4px;
+  width: 32px;
+  cursor: pointer;
+}
+
+.addBtn {
+  background: none;
+  border: 1px dashed #ccc;
+  width: 100%;
+  padding: 10px;
+  color: #666;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.footer {
+  padding: 20px 25px;
+  border-top: 1px solid #eee;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.cancelBtn {
+  padding: 10px 20px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.saveBtn {
+  padding: 10px 25px;
+  background: #534AB7;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

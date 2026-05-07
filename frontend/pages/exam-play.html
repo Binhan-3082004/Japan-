@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  NIHONGO WEB — Thi Thử JLPT (Exam Play)
+  Route: /exam/:id
+  Mô tả: Giao diện thi thử đầy đủ với:
+         - Header: tên đề + section + đồng hồ đếm ngược + câu hiện tại
+         - Layout 2 cột: [nội dung câu hỏi] | [navigation panel]
+         - Câu hỏi: badge loại + câu JP + ngữ cảnh + dịch + 4 lựa chọn
+         - Navigation panel: grid 35 ô theo màu trạng thái + legend
+         - Bottom bar: Đánh dấu / Câu trước / Câu tiếp / Nộp bài
+         - Auto-save mỗi 30s qua setInterval
+         - Đồng hồ lưu vào localStorage (backup khi reload)
+         - Tự động nộp khi hết giờ
+  Tham chiếu: ảnh 3 trong spec, nihongo_web.md §Exam Service
+  ============================================================
+-->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Thi thử JLPT N3 — Nihongo Web" />
+  <title>Thi Thử JLPT N3 2023 — 日本語 Nihongo Web</title>
+
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/animations.css" />
+  <link rel="stylesheet" href="../styles/components.css" />
+
+  <style>
+    /* ============================================================
+       EXAM PAGE STYLES
+       ============================================================ */
+
+    .page-wrapper {
+      min-height: 100vh;
+      background: var(--color-bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Exam Header (thay thế site-header) ── */
+    .exam-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      box-shadow: var(--shadow-sm);
+      padding: 0 var(--space-6);
+      height: 60px;
+    }
+
+    .exam-header__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      max-width: var(--content-max-width);
+      margin: 0 auto;
+    }
+
+    /* Tiêu đề đề thi (trái) */
+    .exam-header__meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .exam-header__title {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .exam-header__section {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+    }
+
+    /* Đồng hồ đếm ngược (giữa) */
+    .exam-timer {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-xl);
+      font-weight: var(--font-bold);
+      color: var(--color-text-primary);
+      font-variant-numeric: tabular-nums;
+      transition: color var(--transition-fast);
+      min-width: 90px;
+      justify-content: center;
+    }
+
+    .exam-timer__icon { font-size: var(--text-base); }
+
+    /* Đổi màu đỏ khi còn < 5 phút */
+    .exam-timer.is-critical {
+      color: var(--color-danger);
+      animation: timerWarning 1s ease-in-out infinite;
+    }
+
+    /* Số câu hiện tại (phải) */
+    .exam-header__position {
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+    }
+
+    .exam-header__position strong {
+      color: var(--color-text-primary);
+      font-size: var(--text-base);
+    }
+
+    /* ── Main 2-Column Layout ── */
+    .exam-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr var(--nav-panel-width);
+      gap: var(--space-6);
+      max-width: var(--content-max-width);
+      margin: 0 auto;
+      padding: var(--space-6);
+      width: 100%;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .exam-main { grid-template-columns: 1fr; }
+      .exam-nav-column { display: none; } /* ẩn panel trên mobile */
+    }
+
+    /* ── Question Area (cột trái) ── */
+    .question-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    /* Header câu hỏi (badge + số câu) */
+    .question-card__header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-6);
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-surface-2);
+    }
+
+    .question-number {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+
+    /* Nội dung câu hỏi */
+    .question-card__body {
+      padding: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+    }
+
+    /* Câu hỏi tiếng Nhật */
+    .question-text {
+      font-family: var(--font-jp);
+      font-size: var(--text-xl);
+      line-height: var(--leading-relaxed);
+      color: var(--color-text-primary);
+    }
+
+    /* Highlight chỗ điền */
+    .question-blank {
+      display: inline-block;
+      border-bottom: 2px solid var(--color-text-primary);
+      padding: 0 var(--space-4);
+      min-width: 60px;
+      text-align: center;
+    }
+
+    /* Khung ngữ cảnh (đoạn văn ví dụ) */
+    .question-context {
+      padding: var(--space-4) var(--space-5);
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-family: var(--font-jp);
+      font-size: var(--text-base);
+      line-height: var(--leading-relaxed);
+      color: var(--color-text-primary);
+    }
+
+    /* Dịch nghĩa tiếng Việt */
+    .question-translation {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      font-style: italic;
+      line-height: var(--leading-relaxed);
+    }
+
+    /* ── Answer Options ── */
+    .answer-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-top: var(--space-2);
+    }
+
+    .answer-option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      padding: var(--space-4) var(--space-5);
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      text-align: left;
+      width: 100%;
+      font-family: var(--font-jp);
+      font-size: var(--text-base);
+      color: var(--color-text-primary);
+    }
+
+    .answer-option:hover {
+      border-color: var(--color-primary-light);
+      background: var(--color-primary-50);
+    }
+
+    /* Đã chọn */
+    .answer-option.is-selected {
+      border-color: var(--color-primary);
+      background: linear-gradient(135deg, var(--color-primary-50), #eef2ff);
+      color: var(--color-primary-dark);
+      font-weight: var(--font-medium);
+    }
+
+    /* Số thứ tự đáp án */
+    .option-number {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      border: 1.5px solid var(--color-border);
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      flex-shrink: 0;
+      font-family: var(--font-sans);
+      transition: all var(--transition-fast);
+    }
+
+    .answer-option.is-selected .option-number {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #fff;
+    }
+
+    /* ── Bottom Action Bar ── */
+    .exam-bottom {
+      position: sticky;
+      bottom: 0;
+      background: var(--color-surface);
+      border-top: 1px solid var(--color-border);
+      box-shadow: 0 -4px 12px rgb(0 0 0 / 0.05);
+      padding: var(--space-4) var(--space-6);
+      z-index: 50;
+    }
+
+    .exam-bottom__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: var(--content-max-width);
+      margin: 0 auto;
+    }
+
+    /* ── Nav Column (cột phải) ── */
+    .exam-nav-column {
+      position: sticky;
+      top: calc(var(--header-height) + var(--space-6));
+    }
+
+    /* Auto-save indicator */
+    .autosave-indicator {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .autosave-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-accent);
+    }
+  </style>
+</head>
+<body class="page-wrapper">
+
+  <!-- ============================================================
+       EXAM HEADER — Thanh trên cùng khi thi
+       ============================================================ -->
+  <header class="exam-header" role="banner">
+    <div class="exam-header__inner">
+
+      <!-- Tên đề thi + tên section -->
+      <div class="exam-header__meta">
+        <span class="exam-header__title" id="exam-title">Thi thử JLPT N3 — 2023</span>
+        <span class="exam-header__section" id="exam-section-name">
+          Phần 1: Ngôn ngữ kiến thức (Từ vựng)
+        </span>
+      </div>
+
+      <!--
+        Đồng hồ đếm ngược
+        - Lưu timeRemaining vào localStorage mỗi giây (backup reload)
+        - Đổi class .is-critical khi còn < 300 giây (5 phút)
+        - Tự động gọi submitExam() khi hết giờ
+      -->
+      <div
+        class="exam-timer"
+        id="exam-timer"
+        role="timer"
+        aria-live="off"
+        aria-label="Thời gian còn lại"
+      >
+        <span class="exam-timer__icon" aria-hidden="true">⏱</span>
+        <span id="timer-display">27:35</span>
+      </div>
+
+      <!-- Số câu hiện tại / tổng -->
+      <div class="exam-header__position">
+        Câu <strong id="current-q-num">12</strong> / <span id="total-q-num">35</span>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN: 2-Column layout (Question | Navigation Panel)
+       ============================================================ -->
+  <main class="exam-main" id="exam-main" role="main">
+
+    <!-- ── CỘT TRÁI: Nội dung câu hỏi ── -->
+    <div class="exam-question-column">
+      <article class="question-card animate-fadeInUp" id="question-card">
+
+        <!-- Header câu hỏi -->
+        <div class="question-card__header">
+          <!-- Badge loại câu: Từ vựng / Ngữ pháp / Kanji / Đọc hiểu -->
+          <span class="category-badge" id="q-category">Từ vựng</span>
+          <span class="question-number">Câu <span id="q-num-display">12</span></span>
+        </div>
+
+        <!-- Nội dung -->
+        <div class="question-card__body">
+
+          <!--
+            Câu hỏi tiếng Nhật
+            Dòng dẫn (instruction) — phần chữ to Nhật
+          -->
+          <div class="question-text font-jp" id="question-text">
+            つぎの文の（　　）に入れるのに最もよいものを、1・2・3・4から一つえらんでください。
+          </div>
+
+          <!--
+            Đoạn văn ngữ cảnh (câu có chỗ điền)
+            Hiển thị trong khung nền xám
+          -->
+          <div class="question-context font-jp" id="question-context">
+            毎朝、駅まで（　　）で通勤しています。雨の日でも便利です。
+          </div>
+
+          <!-- Dịch nghĩa tiếng Việt -->
+          <p class="question-translation" id="question-translation">
+            Mỗi sáng tôi đi làm đến ga bằng <span style="text-decoration:underline;display:inline-block;min-width:80px;text-align:center">（　　）</span>. Ngay cả ngày mưa cũng tiện lợi.
+          </p>
+
+          <!-- ── 4 Đáp án ── -->
+          <div
+            class="answer-options"
+            id="answer-options"
+            role="radiogroup"
+            aria-label="Chọn đáp án"
+          >
+            <!--
+              Mỗi option: click → toggle .is-selected
+              Chỉ một đáp án được chọn tại một thời điểm
+            -->
+            <button
+              class="answer-option"
+              id="option-1"
+              role="radio"
+              aria-checked="false"
+              onclick="selectAnswer(1, this)"
+            >
+              <span class="option-number">1</span>
+              <span class="font-jp">じてんしゃ（自転車）</span>
+            </button>
+
+            <button
+              class="answer-option is-selected"
+              id="option-2"
+              role="radio"
+              aria-checked="true"
+              onclick="selectAnswer(2, this)"
+            >
+              <span class="option-number">2</span>
+              <span class="font-jp">でんしゃ（電車）</span>
+            </button>
+
+            <button
+              class="answer-option"
+              id="option-3"
+              role="radio"
+              aria-checked="false"
+              onclick="selectAnswer(3, this)"
+            >
+              <span class="option-number">3</span>
+              <span class="font-jp">ひこうき（飛行機）</span>
+            </button>
+
+            <button
+              class="answer-option"
+              id="option-4"
+              role="radio"
+              aria-checked="false"
+              onclick="selectAnswer(4, this)"
+            >
+              <span class="option-number">4</span>
+              <span class="font-jp">ふね（船）</span>
+            </button>
+
+          </div><!-- /answer-options -->
+        </div><!-- /question-card__body -->
+      </article><!-- /question-card -->
+    </div><!-- /exam-question-column -->
+
+    <!-- ── CỘT PHẢI: Navigation Panel ── -->
+    <aside class="exam-nav-column animate-slideInRight" aria-label="Điều hướng câu hỏi">
+      <div class="nav-panel">
+
+        <h2 class="nav-panel__title">Điều hướng câu hỏi</h2>
+
+        <!--
+          Section 1: Phần 1 — Từ vựng (câu 1-35)
+          Grid các ô số câu được tô màu theo trạng thái:
+          - Trắng = chưa làm
+          - Indigo (filled) = đang làm
+          - Indigo (outline) = đã trả lời
+          - Amber = đã đánh dấu
+        -->
+        <div class="nav-panel__section-label">Phần 1 — Từ vựng</div>
+        <div class="question-grid" id="nav-grid-1" role="list" aria-label="Danh sách câu hỏi Phần 1">
+          <!-- Render bằng JS (renderNavGrid) -->
+        </div>
+
+        <!-- Legend: giải thích màu trạng thái -->
+        <div class="nav-legend" role="note" aria-label="Chú thích màu trạng thái">
+          <div class="legend-item">
+            <div class="legend-dot legend-dot--answered" aria-hidden="true"></div>
+            <span>Đã trả lời</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot legend-dot--current" aria-hidden="true"></div>
+            <span>Đang làm</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot legend-dot--flagged" aria-hidden="true"></div>
+            <span>Đã đánh dấu</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot legend-dot--unanswered" aria-hidden="true"></div>
+            <span>Chưa làm</span>
+          </div>
+        </div>
+
+        <!-- Auto-save status -->
+        <div class="autosave-indicator" id="autosave-indicator"
+          style="margin-top:12px;padding-top:12px;border-top:1px solid var(--color-border)">
+          <div class="autosave-dot" aria-hidden="true"></div>
+          <span id="autosave-text">Đã lưu lúc 10:32</span>
+        </div>
+
+      </div>
+    </aside>
+
+  </main><!-- /exam-main -->
+
+  <!-- ============================================================
+       BOTTOM ACTION BAR — Cố định dưới cùng
+       ============================================================ -->
+  <footer class="exam-bottom" role="contentinfo">
+    <div class="exam-bottom__inner">
+
+      <!-- Trái: Đánh dấu xem lại -->
+      <button
+        class="btn btn-secondary btn-sm"
+        id="btn-flag"
+        onclick="toggleFlag()"
+        aria-label="Đánh dấu câu này để xem lại"
+      >
+        🚩 Đánh dấu xem lại
+      </button>
+
+      <!-- Giữa: Điều hướng trước/sau -->
+      <div style="display:flex;gap:var(--space-3);" role="navigation" aria-label="Điều hướng câu hỏi">
+        <button
+          class="btn btn-secondary btn-sm"
+          id="btn-prev-q"
+          onclick="prevQuestion()"
+          aria-label="Câu trước"
+          title="Câu trước (phím ←)"
+        >
+          ← Câu trước
+        </button>
+
+        <button
+          class="btn btn-primary btn-sm"
+          id="btn-next-q"
+          onclick="nextQuestion()"
+          aria-label="Câu tiếp theo"
+          title="Câu tiếp (phím →)"
+        >
+          Câu tiếp →
+        </button>
+      </div>
+
+      <!-- Phải: Nộp bài -->
+      <button
+        class="btn btn-danger btn-sm"
+        id="btn-submit"
+        onclick="confirmSubmit()"
+        aria-label="Nộp bài thi"
+      >
+        Nộp bài
+      </button>
+
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       MODAL: Xác nhận nộp bài
+       ============================================================ -->
+  <div class="overlay" id="modal-submit" hidden
+    role="dialog" aria-modal="true" aria-labelledby="submit-title">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal__header">
+        <h2 class="modal__title" id="submit-title">⚠️ Xác nhận nộp bài</h2>
+      </div>
+      <div class="modal__body">
+        <p style="font-size:var(--text-sm);color:var(--color-text-secondary);margin-bottom:16px;line-height:var(--leading-relaxed)">
+          Bạn có chắc chắn muốn nộp bài? Sau khi nộp bạn không thể thay đổi đáp án.
+        </p>
+        <div id="submit-summary" style="background:var(--color-surface-2);border-radius:var(--radius-md);padding:var(--space-4)">
+          <!-- Render tóm tắt trạng thái bằng JS -->
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-submit')">Làm tiếp</button>
+        <button class="btn btn-danger" onclick="submitExam()">Nộp bài ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: Kết quả sau khi nộp bài
+       ============================================================ -->
+  <div class="overlay" id="modal-result" hidden
+    role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal" style="max-width:520px" onclick="event.stopPropagation()">
+      <div class="modal__header">
+        <h2 class="modal__title" id="result-title">🎉 Kết quả bài thi</h2>
+      </div>
+      <div class="modal__body" id="result-body">
+        <!-- Render bằng JS -->
+      </div>
+      <div class="modal__footer">
+        <a href="dashboard.html" class="btn btn-secondary">← Về trang chủ</a>
+        <button class="btn btn-primary" onclick="location.href='exam-play.html'">Thi lại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Script -->
+  <script src="../scripts/exam.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', initExam);
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowRight') nextQuestion();
+      if (e.key === 'ArrowLeft')  prevQuestion();
+      if (e.key === '1') selectAnswerByNum(1);
+      if (e.key === '2') selectAnswerByNum(2);
+      if (e.key === '3') selectAnswerByNum(3);
+      if (e.key === '4') selectAnswerByNum(4);
+      if (e.key === 'f' || e.key === 'F') toggleFlag();
+    });
+  </script>
+
+</body>
+</html>

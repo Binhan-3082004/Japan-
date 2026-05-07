@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập — NihonGo</title>
+    <!-- Fonts -->
+    <link rel="stylesheet" href="../styles/global.css">
+    <!-- Auth Styles -->
+    <link rel="stylesheet" href="../styles/auth.css">
+</head>
+<body class="auth-page-body">
+
+    <div class="auth-container">
+        <!-- SIDEBAR (THƯƠNG HIỆU) -->
+        <aside class="auth-sidebar">
+            <div class="auth-sidebar-logo">
+                <div class="logo-icon">日</div>
+                <span class="logo-text">NihonGo</span>
+            </div>
+
+            <div class="decorative-kanji font-jp">
+                <span>あ</span>
+                <span>漢</span>
+                <span>語</span>
+            </div>
+
+            <p class="auth-tagline">
+                Nền tảng luyện thi JLPT từ N5 đến N1 — Flashcard thông minh, đề thi chuẩn cấu trúc thực tế.
+            </p>
+
+            <div class="auth-sidebar-footer">
+                <span class="community-label">Tiến độ cộng đồng</span>
+                <div class="progress-list">
+                    <div class="progress-row">
+                        <span class="level-name">N5</span>
+                        <div class="progress-track"><div class="progress-fill" style="width: 94%"></div></div>
+                        <span>94%</span>
+                    </div>
+                    <div class="progress-row">
+                        <span class="level-name">N4</span>
+                        <div class="progress-track"><div class="progress-fill" style="width: 81%"></div></div>
+                        <span>81%</span>
+                    </div>
+                    <div class="progress-row">
+                        <span class="level-name">N3</span>
+                        <div class="progress-track"><div class="progress-fill" style="width: 60%"></div></div>
+                        <span>60%</span>
+                    </div>
+                    <div class="progress-row">
+                        <span class="level-name">N2</span>
+                        <div class="progress-track"><div class="progress-fill" style="width: 38%"></div></div>
+                        <span>38%</span>
+                    </div>
+                    <div class="progress-row">
+                        <span class="level-name">N1</span>
+                        <div class="progress-track"><div class="progress-fill" style="width: 17%"></div></div>
+                        <span>17%</span>
+                    </div>
+                </div>
+                <p class="active-count">12.400 người học đang hoạt động</p>
+            </div>
+        </aside>
+
+        <!-- MAIN FORM AREA -->
+        <main class="auth-main">
+            <!-- Tabs Navigation -->
+            <nav class="auth-tabs">
+                <button class="auth-tab active" data-target="login" id="tab-login">Đăng nhập</button>
+                <button class="auth-tab" data-target="register" id="tab-register">Tạo tài khoản</button>
+            </nav>
+
+            <div class="auth-form-container">
+                
+                <!-- LOGIN PANEL -->
+                <div id="login-panel" class="auth-panel">
+                    <div class="auth-form-header">
+                        <h1 class="auth-title">Chào mừng trở lại</h1>
+                        <p class="auth-subtitle">Đăng nhập để tiếp tục lộ trình học của bạn</p>
+                    </div>
+
+                    <!-- Banner (Hidden by default) -->
+                    <div id="login-banner" class="banner banner-success" style="display: none;">
+                        <div class="banner-icon">✓</div>
+                        <span class="banner-text">Đăng nhập thành công! Đang chuyển hướng...</span>
+                    </div>
+
+                    <form id="login-form">
+                        <div class="form-group">
+                            <label class="form-label" for="login-email">Tên đăng nhập hoặc Email</label>
+                            <div class="input-wrapper">
+                                <img src="https://api.iconify.design/solar:user-bold.svg?color=%23534ab7" class="field-icon" alt="">
+                                <input type="text" id="login-email" class="form-input" placeholder="Nhập email của bạn" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="login-password">Mật khẩu</label>
+                            <div class="input-wrapper">
+                                <img src="https://api.iconify.design/solar:lock-password-bold.svg?color=%23534ab7" class="field-icon" alt="">
+                                <input type="password" id="login-password" class="form-input" placeholder="Nhập mật khẩu" required>
+                                <button type="button" class="toggle-pass">
+                                    <img src="https://api.iconify.design/solar:eye-bold.svg" width="18" alt="">
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <label class="remember-me">
+                                <input type="checkbox" id="remember">
+                                <span>Ghi nhớ đăng nhập</span>
+                            </label>
+                            <button type="button" class="btn-link">Quên mật khẩu?</button>
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="login-submit" data-text="Đăng nhập">Đăng nhập</button>
+
+                        <div class="social-divider">
+                            <span>hoặc</span>
+                        </div>
+
+                        <div class="social-grid">
+                            <button type="button" class="btn-social">
+                                <img src="https://www.google.com/favicon.ico" width="16" alt="">
+                                Google
+                            </button>
+                            <button type="button" class="btn-social">
+                                <img src="https://api.iconify.design/logos:facebook.svg" width="16" alt="">
+                                Facebook
+                            </button>
+                        </div>
+
+                        <p class="auth-footer">
+                            <span>Chưa có tài khoản?</span>
+                            <a href="javascript:void(0)" onclick="switchTab('register')" class="link-primary">Đăng ký ngay</a>
+                        </p>
+                    </form>
+                </div>
+
+                <!-- REGISTER PANEL -->
+                <div id="register-panel" class="auth-panel" style="display: none;">
+                    <div class="auth-form-header">
+                        <h1 class="auth-title">Tạo tài khoản mới</h1>
+                        <p class="auth-subtitle">Bắt đầu hành trình học tiếng Nhật của bạn</p>
+                    </div>
+
+                    <!-- Banner -->
+                    <div id="register-banner" class="banner banner-success" style="display: none;">
+                        <div class="banner-icon">✓</div>
+                        <span class="banner-text">Tài khoản đã được tạo thành công!</span>
+                    </div>
+
+                    <form id="register-form">
+                        <div class="form-group">
+                            <label class="form-label" for="reg-fullname">Họ và tên <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <img src="https://api.iconify.design/solar:user-bold.svg?color=%23534ab7" class="field-icon" alt="">
+                                <input type="text" id="reg-fullname" class="form-input" placeholder="Tên hiển thị khi đăng nhập" required>
+                            </div>
+                            <p class="form-hint">Tên này sẽ hiển thị trên hồ sơ và bảng xếp hạng</p>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="reg-username">Tên đăng nhập <span class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <input type="text" id="reg-username" class="form-input" style="padding-left: 16px;" placeholder="vd: tanaka_vn" required>
+                                </div>
+                                <p class="form-hint">Chỉ dùng chữ, số và dấu _</p>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="reg-email">Email <span class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <input type="email" id="reg-email" class="form-input" style="padding-left: 16px;" placeholder="email@example.com" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="reg-level">Cấp độ học tiêu chuẩn</label>
+                            <div class="input-wrapper">
+                                <select id="reg-level" class="form-input" style="padding-left: 16px;">
+                                    <option value="N5">N5 — Nhập môn</option>
+                                    <option value="N4">N4 — Sơ cấp</option>
+                                    <option value="N3" selected>N3 — Trung cấp</option>
+                                    <option value="N2">N2 — Cao cấp</option>
+                                    <option value="N1">N1 — Chuyên gia</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="reg-password">Mật khẩu <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <img src="https://api.iconify.design/solar:lock-password-bold.svg?color=%23534ab7" class="field-icon" alt="">
+                                <input type="password" id="reg-password" class="form-input" placeholder="Ít nhất 8 ký tự" required minlength="8">
+                                <button type="button" class="toggle-pass">
+                                    <img src="https://api.iconify.design/solar:eye-bold.svg" width="18" alt="">
+                                </button>
+                            </div>
+                            
+                            <!-- Strength Meter -->
+                            <div class="strength-section">
+                                <div class="strength-meter">
+                                    <div id="strength-bar" class="strength-bar"></div>
+                                </div>
+                                <div id="strength-text" class="strength-text"></div>
+                                <div class="strength-checklist">
+                                    <div class="check-item" data-check="len">
+                                        <div class="check-dot"></div><span>8+ ký tự</span>
+                                    </div>
+                                    <div class="check-item" data-check="upper">
+                                        <div class="check-dot"></div><span>Chữ hoa</span>
+                                    </div>
+                                    <div class="check-item" data-check="num">
+                                        <div class="check-dot"></div><span>Số</span>
+                                    </div>
+                                    <div class="check-item" data-check="sym">
+                                        <div class="check-dot"></div><span>Ký tự đặc biệt</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="reg-confirm">Xác nhận mật khẩu <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <img src="https://api.iconify.design/solar:verified-check-bold.svg?color=%23534ab7" class="field-icon" alt="">
+                                <input type="password" id="reg-confirm" class="form-input" placeholder="Nhập lại mật khẩu" required>
+                                <button type="button" class="toggle-pass">
+                                    <img src="https://api.iconify.design/solar:eye-bold.svg" width="18" alt="">
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="register-submit" data-text="Tạo tài khoản">Tạo tài khoản</button>
+
+                        <p class="terms-text">
+                            Bằng cách đăng ký, bạn đồng ý với <a href="#" class="link-primary">Điều khoản dịch vụ</a> và <a href="#" class="link-primary">Chính sách bảo mật</a> của chúng tôi.
+                        </p>
+
+                        <p class="auth-footer">
+                            <span>Đã có tài khoản?</span>
+                            <a href="javascript:void(0)" onclick="switchTab('login')" class="link-primary">Đăng nhập</a>
+                        </p>
+                    </form>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../scripts/api.js"></script>
+    <script src="../scripts/auth.js"></script>
+</body>
+</html>

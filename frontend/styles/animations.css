@@ -1,0 +1,294 @@
+/* ==========================================================================
+   NIHONGO WEB — ANIMATIONS & KEYFRAMES
+   Tất cả animation và transition hiệu ứng của toàn bộ ứng dụng
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. FADE IN / OUT — hiệu ứng xuất hiện/biến mất cơ bản
+   -------------------------------------------------------------------------- */
+
+/* Fade in từ trong suốt → hiển thị */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Fade in kết hợp trượt lên từ dưới */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Fade in từ trên xuống */
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Fade in kết hợp scale nhỏ → to */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. SLIDE ANIMATIONS — trượt theo hướng
+   -------------------------------------------------------------------------- */
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. FLASHCARD FLIP ANIMATION — lật thẻ 3D
+   Sử dụng perspective + rotateY để tạo hiệu ứng lật thẻ thật
+   -------------------------------------------------------------------------- */
+
+/* Container cần có perspective để con 3D hoạt động */
+.flashcard-scene {
+  perspective: 1000px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* Wrapper bên trong — cái này được lật */
+.flashcard-inner {
+  position: relative;
+  width: 100%;
+  min-height: 260px;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+/* Trạng thái đã lật */
+.flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+/* Mặt trước và mặt sau — ẩn mặt kia bằng backface-visibility */
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  min-height: 260px;
+}
+
+/* Mặt sau bị lật 180 độ ngay từ đầu */
+.flashcard-face--back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #fafbff 0%, #f0f4ff 100%);
+}
+
+/* --------------------------------------------------------------------------
+   4. PROGRESS BAR ANIMATION — fill từ trái sang phải
+   -------------------------------------------------------------------------- */
+
+@keyframes progressFill {
+  from { width: 0%; }
+  to   { width: var(--progress-width); }
+}
+
+/* --------------------------------------------------------------------------
+   5. PULSE — hiệu ứng nhịp đập cho đồng hồ khi sắp hết giờ
+   -------------------------------------------------------------------------- */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+
+/* Lớp áp dụng pulse */
+.is-pulsing {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   6. SHAKE — rung khi trả lời sai
+   -------------------------------------------------------------------------- */
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-6px); }
+  40%       { transform: translateX(6px); }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(4px); }
+}
+
+.is-shaking {
+  animation: shake 0.4s ease-in-out;
+}
+
+/* --------------------------------------------------------------------------
+   7. BOUNCE IN — đánh giá flashcard khi bấm nút
+   -------------------------------------------------------------------------- */
+
+@keyframes bounceIn {
+  0%   { transform: scale(0.9);  opacity: 0.5; }
+  70%  { transform: scale(1.05); opacity: 1;   }
+  100% { transform: scale(1);    opacity: 1;   }
+}
+
+/* --------------------------------------------------------------------------
+   8. TIMER COUNTDOWN COLOR CHANGE
+   Đổi màu từ xanh → đỏ khi còn ít thời gian
+   -------------------------------------------------------------------------- */
+
+@keyframes timerWarning {
+  0%, 100% { color: var(--color-danger); }
+  50%       { color: #ff6b6b; }
+}
+
+/* --------------------------------------------------------------------------
+   9. TOAST NOTIFICATION — thông báo nổi
+   -------------------------------------------------------------------------- */
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   10. UTILITY ANIMATION CLASSES — áp dụng nhanh lên element bất kỳ
+   -------------------------------------------------------------------------- */
+
+.animate-fadeIn       { animation: fadeIn       0.3s ease-out both; }
+.animate-fadeInUp     { animation: fadeInUp     0.4s ease-out both; }
+.animate-fadeInDown   { animation: fadeInDown   0.3s ease-out both; }
+.animate-fadeInScale  { animation: fadeInScale  0.3s ease-out both; }
+.animate-slideInLeft  { animation: slideInLeft  0.35s ease-out both; }
+.animate-slideInRight { animation: slideInRight 0.35s ease-out both; }
+.animate-bounceIn     { animation: bounceIn     0.35s ease-out both; }
+
+/* Delay helpers — tạo hiệu ứng stagger (xuất hiện lần lượt) */
+.delay-100 { animation-delay: 0.1s; }
+.delay-200 { animation-delay: 0.2s; }
+.delay-300 { animation-delay: 0.3s; }
+.delay-400 { animation-delay: 0.4s; }
+.delay-500 { animation-delay: 0.5s; }
+
+/* --------------------------------------------------------------------------
+   11. HOVER EFFECTS — hiệu ứng hover cho card, button
+   -------------------------------------------------------------------------- */
+
+/* Card lift on hover */
+.hover-lift {
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-xl);
+}
+
+/* Subtle scale */
+.hover-scale {
+  transition: transform var(--transition-fast);
+}
+.hover-scale:hover {
+  transform: scale(1.02);
+}
+
+/* --------------------------------------------------------------------------
+   12. LOADING SKELETON — placeholder khi chờ data
+   -------------------------------------------------------------------------- */
+
+@keyframes skeletonShimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-2) 25%,
+    #e8edf2 50%,
+    var(--color-surface-2) 75%
+  );
+  background-size: 800px 100%;
+  animation: skeletonShimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-md);
+}
+
+/* --------------------------------------------------------------------------
+   13. CORRECT / INCORRECT ANSWER FEEDBACK
+   -------------------------------------------------------------------------- */
+
+@keyframes correctPop {
+  0%   { transform: scale(1); background-color: var(--color-surface); }
+  40%  { transform: scale(1.02); background-color: var(--color-accent-light); }
+  100% { transform: scale(1); background-color: var(--color-accent-light); }
+}
+
+@keyframes incorrectPop {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(0.98) translateX(-3px); }
+  60%  { transform: scale(1.01) translateX(3px); }
+  100% { transform: scale(1); }
+}
+
+.answer-correct  { animation: correctPop 0.4s ease-out forwards; }
+.answer-incorrect{ animation: incorrectPop 0.4s ease-out; }

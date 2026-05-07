@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>IdentityService</RootNamespace>
+    <AssemblyName>IdentityService</AssemblyName>
+    <UserSecretsId>identity-service-secrets</UserSecretsId>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+  </PropertyGroup>
+
+  <!--
+    NUGET PACKAGES — Identity Service
+    ═══════════════════════════════════════════════════════
+    Nhóm 1: ASP.NET Core + EF Core
+    Nhóm 2: MySQL Driver (Pomelo — hỗ trợ tốt nhất cho .NET)
+    Nhóm 3: JWT Authentication
+    Nhóm 4: Password hashing (BCrypt)
+    Nhóm 5: Validation (FluentValidation)
+    Nhóm 6: Logging (Serilog)
+    Nhóm 7: RabbitMQ Message Bus
+  -->
+
+  <ItemGroup Label="EF Core + MySQL">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.4">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Authentication">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.4" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.5.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Security">
+    <!-- BCrypt password hashing, cost factor 12 theo spec -->
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup Label="Validation">
+    <!-- FluentValidation theo quy tắc coding trong spec -->
+    <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.0" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.9.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Logging">
+    <!-- Serilog structured logging theo spec -->
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.2" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="5.0.0" />
+    <PackageReference Include="Serilog.Enrichers.Environment" Version="2.3.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="API Documentation">
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Message Bus">
+    <!-- RabbitMQ — publish event user.registered → Learning Service -->
+    <PackageReference Include="RabbitMQ.Client" Version="6.8.1" />
+    <PackageReference Include="MassTransit.RabbitMQ" Version="8.2.3" />
+  </ItemGroup>
+
+  <ItemGroup Label="Health Checks">
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="8.0.4" />
+  </ItemGroup>
+
+</Project>

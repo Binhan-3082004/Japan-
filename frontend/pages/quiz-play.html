@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  NIHONGO WEB — Làm Bài Quiz
+  Route: /quiz-play
+  Mô tả: Giao diện làm bài quiz trắc nghiệm (không có đồng hồ đếm ngược)
+         - Header: tên bài + progress bar + câu hiện tại
+         - Câu hỏi: badge loại + câu JP + ngữ cảnh + dịch + 4 lựa chọn
+         - Bottom: Prev / Next (Nộp bài ở câu cuối)
+         - Banner kết quả inline sau khi nộp
+  Logic: quiz.js → initQuizPlay(), selectQuizAnswer(), submitQuiz()
+  ============================================================
+-->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Làm bài Quiz tiếng Nhật — Nihongo Web" />
+  <title>Làm Quiz — 日本語 Nihongo Web</title>
+
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/animations.css" />
+  <link rel="stylesheet" href="../styles/components.css" />
+
+  <style>
+    .page-wrapper {
+      min-height: 100vh;
+      background: var(--color-bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Quiz Progress Bar ── */
+    .quiz-progress-wrap {
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      padding: var(--space-3) var(--space-6);
+    }
+
+    .quiz-progress-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .quiz-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .quiz-header-title {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .quiz-counter {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      font-weight: var(--font-medium);
+    }
+
+    .quiz-progress-track {
+      height: 5px;
+      background: var(--color-surface-2);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .quiz-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-primary-light));
+      border-radius: var(--radius-full);
+      transition: width 0.4s ease;
+    }
+
+    /* ── Main ── */
+    .quiz-play-main {
+      flex: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: var(--space-6);
+      width: 100%;
+    }
+
+    /* ── Question Card ── */
+    .quiz-question-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      margin-bottom: var(--space-5);
+    }
+
+    .quiz-question-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-5);
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-surface-2);
+    }
+
+    .quiz-question-body {
+      padding: var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .quiz-question-text {
+      font-family: var(--font-jp);
+      font-size: var(--text-lg);
+      line-height: var(--leading-relaxed);
+      color: var(--color-text-primary);
+    }
+
+    .quiz-context {
+      padding: var(--space-4);
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-family: var(--font-jp);
+      font-size: var(--text-base);
+      line-height: var(--leading-relaxed);
+    }
+
+    .quiz-translation {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      font-style: italic;
+    }
+
+    /* ── Answer Options ── */
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .quiz-option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      width: 100%;
+      font-family: var(--font-jp);
+      font-size: var(--text-base);
+      color: var(--color-text-primary);
+      text-align: left;
+    }
+
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--color-primary-light);
+      background: var(--color-primary-50);
+    }
+
+    .quiz-option.is-selected {
+      border-color: var(--color-primary);
+      background: var(--color-primary-50);
+      color: var(--color-primary-dark);
+    }
+
+    /* Sau khi nộp: hiện đúng/sai */
+    .quiz-option.is-correct {
+      border-color: var(--color-accent);
+      background: var(--color-accent-light);
+      color: #065f46;
+    }
+    .quiz-option.is-wrong {
+      border-color: var(--color-danger);
+      background: var(--color-danger-light);
+      color: #991b1b;
+    }
+
+    .opt-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--color-border);
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      flex-shrink: 0;
+      font-family: var(--font-sans);
+      transition: all var(--transition-fast);
+    }
+
+    .quiz-option.is-selected .opt-num {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #fff;
+    }
+    .quiz-option.is-correct .opt-num {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: #fff;
+    }
+    .quiz-option.is-wrong .opt-num {
+      background: var(--color-danger);
+      border-color: var(--color-danger);
+      color: #fff;
+    }
+
+    /* ── Bottom Navigation ── */
+    .quiz-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-border);
+      margin-top: var(--space-4);
+    }
+  </style>
+</head>
+<body class="page-wrapper">
+
+  <!-- Header -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="header-brand">
+        <a href="dashboard.html" style="display:flex;align-items:center;gap:12px">
+          <span class="brand-logo">日本語</span>
+          <span class="level-badge">N3</span>
+        </a>
+      </div>
+      <nav class="header-nav" role="navigation">
+        <button class="nav-tab" onclick="location.href='dashboard.html'">Tổng quan</button>
+        <button class="nav-tab" onclick="location.href='flashcard.html'">Flashcard</button>
+        <button class="nav-tab is-active" aria-current="page">Quiz</button>
+        <button class="nav-tab" onclick="location.href='exam-play.html'">Thi thử</button>
+      </nav>
+      <div class="header-actions">
+        <div class="avatar">TN</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Progress Bar (sticky dưới header) -->
+  <div class="quiz-progress-wrap">
+    <div class="quiz-progress-inner">
+      <div class="quiz-header-row">
+        <span class="quiz-header-title" id="quiz-title">Quiz ngữ pháp N3</span>
+        <span class="quiz-counter">
+          Câu <span id="quiz-current">1</span> / <span id="quiz-total">20</span>
+        </span>
+      </div>
+      <div class="quiz-progress-track"
+        role="progressbar" aria-valuenow="5" aria-valuemin="0" aria-valuemax="100">
+        <div class="quiz-progress-fill" id="quiz-progress-bar" style="width:5%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="quiz-play-main" role="main">
+
+    <!-- Câu hỏi -->
+    <article class="quiz-question-card animate-fadeInUp" id="quiz-question-card">
+
+      <!-- Header: badge loại + số câu -->
+      <div class="quiz-question-header">
+        <span class="category-badge" id="quiz-category">Ngữ pháp</span>
+        <span style="font-size:var(--text-sm);color:var(--color-text-secondary)">
+          Câu <span id="quiz-q-num">1</span>
+        </span>
+      </div>
+
+      <!-- Nội dung -->
+      <div class="quiz-question-body">
+
+        <!-- Câu hỏi tiếng Nhật -->
+        <div class="quiz-question-text font-jp" id="quiz-question-text">
+          つぎの文の（　　）に入れるのに最もよいものを、選んでください。
+        </div>
+
+        <!-- Đoạn văn ngữ cảnh -->
+        <div class="quiz-context font-jp" id="quiz-question-context">
+          友達に頼まれた（　　）、断ることができませんでした。
+        </div>
+
+        <!-- Dịch nghĩa -->
+        <p class="quiz-translation" id="quiz-translation">
+          Vì bị bạn nhờ vả ______, tôi không thể từ chối được.
+        </p>
+
+        <!-- 4 Đáp án -->
+        <div class="quiz-options" id="quiz-options"
+          role="radiogroup" aria-label="Chọn đáp án">
+
+          <button class="quiz-option" id="quiz-option-1" role="radio" aria-checked="false"
+            onclick="selectQuizAnswer(1, this)">
+            <span class="opt-num">1</span>
+            <span class="opt-text font-jp">ので</span>
+          </button>
+
+          <button class="quiz-option" id="quiz-option-2" role="radio" aria-checked="false"
+            onclick="selectQuizAnswer(2, this)">
+            <span class="opt-num">2</span>
+            <span class="opt-text font-jp">から</span>
+          </button>
+
+          <button class="quiz-option" id="quiz-option-3" role="radio" aria-checked="false"
+            onclick="selectQuizAnswer(3, this)">
+            <span class="opt-num">3</span>
+            <span class="opt-text font-jp">そして</span>
+          </button>
+
+          <button class="quiz-option" id="quiz-option-4" role="radio" aria-checked="false"
+            onclick="selectQuizAnswer(4, this)">
+            <span class="opt-num">4</span>
+            <span class="opt-text font-jp">でも</span>
+          </button>
+
+        </div><!-- /quiz-options -->
+      </div>
+    </article>
+
+    <!-- Bottom Navigation -->
+    <div class="quiz-bottom">
+      <button class="btn btn-secondary" id="quiz-btn-prev"
+        onclick="renderQuizQuestion(quizPlayState.currentIndex - 1)"
+        disabled
+        aria-label="Câu trước">
+        ← Câu trước
+      </button>
+
+      <button class="btn btn-primary" id="quiz-btn-next"
+        onclick="renderQuizQuestion(quizPlayState.currentIndex + 1)"
+        aria-label="Câu tiếp theo">
+        Câu tiếp →
+      </button>
+    </div>
+
+    <!-- Banner kết quả (ẩn đến khi nộp bài) -->
+    <div id="quiz-result-banner" hidden></div>
+
+  </main>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="../scripts/quiz.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', initQuizPlay);
+  </script>
+</body>
+</html>

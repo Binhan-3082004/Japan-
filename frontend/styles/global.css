@@ -1,0 +1,266 @@
+/* ==========================================================================
+   NIHONGO WEB — GLOBAL STYLESHEET
+   Design Tokens · CSS Reset · Typography · Layout Utilities
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. GOOGLE FONTS IMPORT
+   - Inter       : Font chính cho UI
+   - Noto Sans JP: Font tiếng Nhật, hỗ trợ Kanji/Hiragana/Katakana
+   -------------------------------------------------------------------------- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+
+/* --------------------------------------------------------------------------
+   2. CSS CUSTOM PROPERTIES (Design Tokens)
+   Tất cả màu sắc, spacing, shadows đều định nghĩa ở đây để dễ thay đổi theme
+   -------------------------------------------------------------------------- */
+:root {
+  /* --- Color Palette --- */
+  --color-primary:        #6366f1;   /* Indigo 500 — màu chủ đạo */
+  --color-primary-light:  #818cf8;   /* Indigo 400 — hover state */
+  --color-primary-dark:   #4f46e5;   /* Indigo 600 — active/pressed */
+  --color-primary-50:     #eef2ff;   /* Indigo 50  — background nhạt */
+  --color-primary-100:    #e0e7ff;   /* Indigo 100 — border nhạt */
+
+  --color-accent:         #10b981;   /* Emerald 500 — trạng thái tốt/pass */
+  --color-accent-light:   #d1fae5;   /* Emerald 100 — background accent */
+
+  --color-warning:        #f59e0b;   /* Amber 500 — trạng thái trung bình */
+  --color-warning-light:  #fef3c7;   /* Amber 100 — background cảnh báo */
+
+  --color-danger:         #ef4444;   /* Red 500 — lỗi / hết giờ */
+  --color-danger-light:   #fee2e2;   /* Red 100 — background nguy hiểm */
+
+  --color-purple:         #8b5cf6;   /* Violet 500 — Kanji category */
+  --color-purple-light:   #ede9fe;   /* Violet 100 */
+
+  /* --- Neutral Scale --- */
+  --color-bg:             #f8fafc;   /* Slate 50  — page background */
+  --color-surface:        #ffffff;   /* White     — card/modal surface */
+  --color-surface-2:      #f1f5f9;   /* Slate 100 — secondary surface */
+
+  --color-text-primary:   #0f172a;   /* Slate 900 — heading, body text */
+  --color-text-secondary: #64748b;   /* Slate 500 — sub-text, placeholders */
+  --color-text-tertiary:  #94a3b8;   /* Slate 400 — disabled text */
+
+  --color-border:         #e2e8f0;   /* Slate 200 — đường viền nhẹ */
+  --color-border-focus:   #6366f1;   /* Primary   — focus ring */
+
+  /* --- Typography Scale --- */
+  --font-sans:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-jp:      'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+
+  --text-xs:      0.75rem;     /* 12px */
+  --text-sm:      0.875rem;    /* 14px */
+  --text-base:    1rem;        /* 16px */
+  --text-lg:      1.125rem;    /* 18px */
+  --text-xl:      1.25rem;     /* 20px */
+  --text-2xl:     1.5rem;      /* 24px */
+  --text-3xl:     1.875rem;    /* 30px */
+  --text-4xl:     2.25rem;     /* 36px */
+  --text-5xl:     3rem;        /* 48px */
+  --text-kanji:   4.5rem;      /* 72px — chữ Kanji trên flashcard */
+
+  --font-light:   300;
+  --font-regular: 400;
+  --font-medium:  500;
+  --font-semibold:600;
+  --font-bold:    700;
+  --font-extrabold:800;
+
+  --leading-tight:   1.25;
+  --leading-normal:  1.5;
+  --leading-relaxed: 1.75;
+
+  /* --- Spacing Scale (4px base) --- */
+  --space-1:   0.25rem;   /* 4px  */
+  --space-2:   0.5rem;    /* 8px  */
+  --space-3:   0.75rem;   /* 12px */
+  --space-4:   1rem;      /* 16px */
+  --space-5:   1.25rem;   /* 20px */
+  --space-6:   1.5rem;    /* 24px */
+  --space-8:   2rem;      /* 32px */
+  --space-10:  2.5rem;    /* 40px */
+  --space-12:  3rem;      /* 48px */
+  --space-16:  4rem;      /* 64px */
+
+  /* --- Border Radius --- */
+  --radius-sm:   0.375rem;  /* 6px  — button, badge */
+  --radius-md:   0.5rem;    /* 8px  — input, card nhỏ */
+  --radius-lg:   0.75rem;   /* 12px — card chính */
+  --radius-xl:   1rem;      /* 16px — modal */
+  --radius-2xl:  1.5rem;    /* 24px — card lớn */
+  --radius-full: 9999px;    /* pill — badge, avatar */
+
+  /* --- Shadows --- */
+  --shadow-sm:  0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md:  0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+  --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.05);
+  --shadow-card:0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --shadow-focus: 0 0 0 3px rgb(99 102 241 / 0.25);
+
+  /* --- Transitions --- */
+  --transition-fast:   150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow:   400ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* --- Layout --- */
+  --header-height:     60px;
+  --sidebar-width:     260px;
+  --content-max-width: 1200px;
+  --nav-panel-width:   220px;
+}
+
+/* --------------------------------------------------------------------------
+   3. CSS RESET (Modern Normalize)
+   -------------------------------------------------------------------------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-regular);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ngăn scroll khi modal mở */
+body.modal-open { overflow: hidden; }
+
+img, video, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+h1, h2, h3, h4, h5, h6 {
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+}
+
+/* --------------------------------------------------------------------------
+   4. TYPOGRAPHY HELPERS
+   -------------------------------------------------------------------------- */
+.text-xs       { font-size: var(--text-xs); }
+.text-sm       { font-size: var(--text-sm); }
+.text-base     { font-size: var(--text-base); }
+.text-lg       { font-size: var(--text-lg); }
+.text-xl       { font-size: var(--text-xl); }
+.text-2xl      { font-size: var(--text-2xl); }
+.text-3xl      { font-size: var(--text-3xl); }
+
+.text-primary  { color: var(--color-primary); }
+.text-secondary{ color: var(--color-text-secondary); }
+.text-accent   { color: var(--color-accent); }
+.text-danger   { color: var(--color-danger); }
+.text-warning  { color: var(--color-warning); }
+
+.font-medium   { font-weight: var(--font-medium); }
+.font-semibold { font-weight: var(--font-semibold); }
+.font-bold     { font-weight: var(--font-bold); }
+
+/* Font Japanese — dùng cho Kanji, câu hỏi tiếng Nhật */
+.font-jp       { font-family: var(--font-jp); }
+
+/* --------------------------------------------------------------------------
+   5. LAYOUT UTILITIES
+   -------------------------------------------------------------------------- */
+.container {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+
+.flex          { display: flex; }
+.flex-col      { flex-direction: column; }
+.items-center  { align-items: center; }
+.items-start   { align-items: flex-start; }
+.justify-center{ justify-content: center; }
+.justify-between{ justify-content: space-between; }
+.justify-end   { justify-content: flex-end; }
+.gap-2         { gap: var(--space-2); }
+.gap-3         { gap: var(--space-3); }
+.gap-4         { gap: var(--space-4); }
+.gap-6         { gap: var(--space-6); }
+
+.grid          { display: grid; }
+.grid-2        { grid-template-columns: repeat(2, 1fr); }
+.grid-3        { grid-template-columns: repeat(3, 1fr); }
+.grid-4        { grid-template-columns: repeat(4, 1fr); }
+
+/* --------------------------------------------------------------------------
+   6. SPACING UTILITIES
+   -------------------------------------------------------------------------- */
+.mt-1  { margin-top: var(--space-1); }
+.mt-2  { margin-top: var(--space-2); }
+.mt-4  { margin-top: var(--space-4); }
+.mt-6  { margin-top: var(--space-6); }
+.mt-8  { margin-top: var(--space-8); }
+.mb-2  { margin-bottom: var(--space-2); }
+.mb-4  { margin-bottom: var(--space-4); }
+.mb-6  { margin-bottom: var(--space-6); }
+.ml-auto{ margin-left: auto; }
+.p-4   { padding: var(--space-4); }
+.p-6   { padding: var(--space-6); }
+.px-4  { padding-left: var(--space-4); padding-right: var(--space-4); }
+.py-2  { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+
+/* --------------------------------------------------------------------------
+   7. SURFACE & CARD BASE
+   -------------------------------------------------------------------------- */
+.surface {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* --------------------------------------------------------------------------
+   8. SCROLLBAR STYLING (WebKit)
+   -------------------------------------------------------------------------- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-tertiary); }
+
+/* --------------------------------------------------------------------------
+   9. FOCUS VISIBLE — accessibility
+   -------------------------------------------------------------------------- */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   10. RESPONSIVE BREAKPOINTS
+   Sử dụng mobile-first approach
+   - sm: 640px  (tablet nhỏ)
+   - md: 768px  (tablet)
+   - lg: 1024px (laptop)
+   - xl: 1280px (desktop)
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  :root { --header-height: 56px; }
+  .container { padding: 0 var(--space-4); }
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  NIHONGO WEB — Flashcard (Lật Thẻ SM-2)
+  Route: /flashcard
+  Mô tả: Giao diện học Flashcard với:
+         - Progress bar + bộ đếm thẻ (x/24)
+         - Thẻ flip 3D: mặt trước (Kanji lớn) → click → lật → mặt sau
+         - 4 nút đánh giá SM-2: Quên / Khó / Được / Dễ
+         - Thời gian ôn tiếp theo hiển thị dưới mỗi nút
+         - Modal info về Spaced Repetition
+         - Modal thống kê phiên học
+  Thuật toán: SM-2 (Spaced Repetition)
+  Tham chiếu: ảnh 2 trong spec, nihongo_web.md §Learning Service
+  ============================================================
+-->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Học Flashcard tiếng Nhật với Spaced Repetition — Nihongo Web" />
+  <title>Flashcard N3 — 日本語 Nihongo Web</title>
+
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/animations.css" />
+  <link rel="stylesheet" href="../styles/components.css" />
+
+  <style>
+    /* ============================================================
+       FLASHCARD PAGE STYLES
+       ============================================================ */
+
+    .page-wrapper {
+      min-height: 100vh;
+      background: var(--color-bg);
+    }
+
+    /* ---- Flashcard Layout ---- */
+    .flashcard-page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: var(--space-8) var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    /* ---- Top Bar: Tiêu đề + Progress ---- */
+    .flashcard-topbar {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .flashcard-topbar__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .flashcard-title {
+      font-size: var(--text-base);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .flashcard-counter {
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      color: var(--color-text-secondary);
+    }
+
+    /* Progress track cho flashcard */
+    .fc-progress-track {
+      height: 6px;
+      background: var(--color-surface-2);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .fc-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-primary-light));
+      border-radius: var(--radius-full);
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ---- Flashcard Scene (3D flip) ---- */
+    /* .flashcard-scene, .flashcard-inner, .flashcard-face từ animations.css */
+
+    /* Nội dung mặt TRƯỚC */
+    .card-front-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-3);
+      width: 100%;
+      min-height: 240px;
+    }
+
+    .card-front-content .card-badge {
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: var(--font-medium);
+      color: var(--color-text-secondary);
+      background: var(--color-surface-2);
+      padding: 4px 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-border);
+      align-self: flex-start;
+    }
+
+    /* Chữ Kanji/Từ chính — rất to */
+    .card-word {
+      font-family: var(--font-jp);
+      font-size: var(--text-kanji);
+      font-weight: var(--font-bold);
+      color: var(--color-text-primary);
+      line-height: 1;
+      text-align: center;
+    }
+
+    /* Reading (furigana) */
+    .card-reading {
+      font-family: var(--font-jp);
+      font-size: var(--text-xl);
+      color: var(--color-text-secondary);
+      font-weight: var(--font-regular);
+    }
+
+    .card-hint {
+      font-size: var(--text-sm);
+      color: var(--color-text-tertiary);
+      margin-top: var(--space-4);
+    }
+
+    /* Nội dung mặt SAU */
+    .card-back-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      padding: var(--space-2);
+    }
+
+    /* Nghĩa tiếng Việt */
+    .card-meaning-vi {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      color: var(--color-text-primary);
+      text-align: center;
+    }
+
+    /* Nghĩa tiếng Anh phụ */
+    .card-meaning-en {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      text-align: center;
+    }
+
+    /* Câu ví dụ */
+    .card-example {
+      width: 100%;
+      padding: var(--space-4);
+      background: var(--color-primary-50);
+      border-left: 3px solid var(--color-primary);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      margin-top: var(--space-2);
+    }
+
+    .card-example__jp {
+      font-family: var(--font-jp);
+      font-size: var(--text-base);
+      color: var(--color-text-primary);
+      margin-bottom: var(--space-1);
+    }
+
+    .card-example__vi {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      font-style: italic;
+    }
+
+    /* ---- SM-2 Rating Buttons ---- */
+    .rating-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    /* Nhãn "Bạn nhớ tốt đến đâu?" */
+    .rating-label {
+      text-align: center;
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      font-weight: var(--font-medium);
+    }
+
+    /* Grid 4 nút đánh giá */
+    .rating-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-3);
+    }
+
+    @media (max-width: 500px) {
+      .rating-buttons { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Nút đánh giá SM-2 */
+    .rating-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-1);
+      padding: var(--space-3) var(--space-2);
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      min-height: 72px;
+    }
+
+    .rating-btn:hover {
+      border-color: var(--color-primary-light);
+      background: var(--color-primary-50);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .rating-btn:active { transform: scale(0.97); }
+
+    /* Tên nút */
+    .rating-btn__name {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+
+    /* Thời gian ôn tiếp theo */
+    .rating-btn__interval {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+    }
+
+    /* Màu viền theo đánh giá */
+    .rating-btn--again:hover { border-color: var(--color-danger); background: var(--color-danger-light); }
+    .rating-btn--hard:hover  { border-color: var(--color-warning); background: var(--color-warning-light); }
+    .rating-btn--good:hover  { border-color: var(--color-accent); background: var(--color-accent-light); }
+    .rating-btn--easy:hover  { border-color: #7c3aed; background: #ede9fe; }
+
+    /* Ẩn rating buttons khi chưa lật thẻ */
+    .rating-section.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-normal);
+    }
+    .rating-section.is-visible {
+      opacity: 1;
+      pointer-events: all;
+      animation: fadeInUp 0.3s ease-out;
+    }
+
+    /* ---- Bottom Bar ---- */
+    .fc-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-border);
+    }
+
+    /* ---- Session Complete Banner ---- */
+    .session-complete {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: var(--space-4);
+      padding: var(--space-16) var(--space-6);
+      animation: fadeInScale 0.4s ease-out;
+    }
+
+    .session-complete__emoji { font-size: 4rem; }
+    .session-complete__title {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+    }
+    .session-complete__desc {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      max-width: 320px;
+    }
+  </style>
+</head>
+<body class="page-wrapper">
+
+  <!-- Header -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="header-brand">
+        <a href="dashboard.html" aria-label="Về trang chủ" style="display:flex;align-items:center;gap:12px">
+          <span class="brand-logo">日本語</span>
+          <span class="level-badge">N3</span>
+        </a>
+      </div>
+      <nav class="header-nav" role="navigation" aria-label="Menu chính">
+        <button class="nav-tab" onclick="location.href='dashboard.html'">Tổng quan</button>
+        <button class="nav-tab" onclick="location.href='learn.html'">Học tập</button>
+        <button class="nav-tab is-active" aria-current="page">Flashcard</button>
+        <button class="nav-tab" onclick="location.href='quiz.html'">Quiz</button>
+        <button class="nav-tab" onclick="location.href='exam-play.html'">Thi thử</button>
+      </nav>
+      <div class="header-actions">
+        <div class="avatar">TN</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN CONTENT
+       ============================================================ -->
+  <main role="main">
+    <div class="flashcard-page">
+
+      <!-- ── 1. TOP BAR: Tiêu đề + progress + counter ───────────── -->
+      <div class="flashcard-topbar animate-fadeInDown">
+        <div class="flashcard-topbar__header">
+          <h1 class="flashcard-title" id="fc-title">Flashcard N3 — Từ vựng</h1>
+          <span class="flashcard-counter" id="fc-counter" aria-live="polite">8 / 24</span>
+        </div>
+        <!-- Progress bar tiến độ phiên học -->
+        <div class="fc-progress-track" role="progressbar"
+          aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"
+          aria-label="Tiến độ phiên flashcard">
+          <div class="fc-progress-bar" id="fc-progress-bar" style="width: 33%"></div>
+        </div>
+      </div>
+
+      <!-- ── 2. FLASHCARD 3D FLIP ──────────────────────────────── -->
+      <!--
+        Cách hoạt động:
+        - Click/tap vào thẻ → toggle class 'is-flipped' trên .flashcard-inner
+        - CSS rotateY(180deg) tạo hiệu ứng lật 3D (xem animations.css)
+        - Sau khi lật → hiện nút rating SM-2
+      -->
+      <div class="flashcard-scene animate-fadeInUp delay-100">
+        <div
+          class="flashcard-inner"
+          id="flashcard-inner"
+          role="button"
+          tabindex="0"
+          aria-label="Nhấn để xem đáp án"
+          onclick="flipCard()"
+          onkeydown="if(event.key==='Enter'||event.key===' '){flipCard()}"
+        >
+
+          <!-- MẶT TRƯỚC: Từ cần học -->
+          <div class="flashcard-face flashcard-face--front" id="card-front">
+            <div class="card-front-content">
+              <!-- Badge: cấp độ + loại từ -->
+              <span class="card-badge" id="card-badge">N3 · Danh từ</span>
+              <!-- Từ chính (Kanji/Từ vựng) -->
+              <div class="card-word font-jp" id="card-word">旅行</div>
+              <!-- Reading (hiragana) — hiện khi cài đặt show furigana -->
+              <div class="card-reading font-jp" id="card-reading" style="display:none">りょこう</div>
+              <!-- Gợi ý nhấn để xem -->
+              <p class="card-hint" id="card-hint">Nhấn để xem đáp án</p>
+            </div>
+          </div>
+
+          <!-- MẶT SAU: Nghĩa + Ví dụ -->
+          <div class="flashcard-face flashcard-face--back" id="card-back">
+            <div class="card-back-content">
+              <!-- Badge -->
+              <span class="card-badge">N3 · Danh từ</span>
+              <!-- Từ -->
+              <div class="card-word font-jp" style="font-size:2.5rem" id="card-word-back">旅行</div>
+              <!-- Reading -->
+              <div class="card-reading font-jp" id="card-reading-back">りょこう</div>
+              <!-- Nghĩa tiếng Việt -->
+              <div class="card-meaning-vi" id="card-meaning-vi">Du lịch, đi du lịch</div>
+              <!-- Nghĩa tiếng Anh phụ -->
+              <div class="card-meaning-en" id="card-meaning-en">Travel, trip, journey</div>
+              <!-- Ví dụ -->
+              <div class="card-example" id="card-example">
+                <div class="card-example__jp font-jp" id="card-ex-jp">
+                  来月、旅行に行く予定です。
+                </div>
+                <div class="card-example__vi" id="card-ex-vi">
+                  Tháng tới, tôi có kế hoạch đi du lịch.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div><!-- /flashcard-scene -->
+
+      <!-- ── 3. SM-2 RATING BUTTONS ────────────────────────────── -->
+      <!--
+        Hiển thị sau khi người dùng lật thẻ
+        4 mức đánh giá theo SM-2: Again(0) / Hard(1) / Good(2) / Easy(3)
+        Mỗi nút hiện thời gian ôn tiếp theo dựa trên thuật toán SM-2
+      -->
+      <div class="rating-section is-hidden" id="rating-section" aria-label="Đánh giá mức độ nhớ">
+        <p class="rating-label">Bạn nhớ từ này tốt đến đâu?</p>
+
+        <div class="rating-buttons" role="group" aria-label="Chọn mức đánh giá">
+
+          <!-- Quên (Again) — rating 0 -->
+          <button
+            class="rating-btn rating-btn--again"
+            id="btn-again"
+            onclick="submitRating(0)"
+            aria-label="Quên — sẽ ôn lại dưới 1 phút">
+            <span class="rating-btn__name">Quên</span>
+            <span class="rating-btn__interval" id="interval-again">&lt; 1 phút</span>
+          </button>
+
+          <!-- Khó (Hard) — rating 1 -->
+          <button
+            class="rating-btn rating-btn--hard"
+            id="btn-hard"
+            onclick="submitRating(1)"
+            aria-label="Khó — sẽ ôn lại sau 6 phút">
+            <span class="rating-btn__name">Khó</span>
+            <span class="rating-btn__interval" id="interval-hard">6 phút</span>
+          </button>
+
+          <!-- Được (Good) — rating 2 -->
+          <button
+            class="rating-btn rating-btn--good"
+            id="btn-good"
+            onclick="submitRating(2)"
+            aria-label="Được — sẽ ôn lại sau 1 ngày">
+            <span class="rating-btn__name">Được</span>
+            <span class="rating-btn__interval" id="interval-good">1 ngày</span>
+          </button>
+
+          <!-- Dễ (Easy) — rating 3 -->
+          <button
+            class="rating-btn rating-btn--easy"
+            id="btn-easy"
+            onclick="submitRating(3)"
+            aria-label="Dễ — sẽ ôn lại sau 4 ngày">
+            <span class="rating-btn__name">Dễ</span>
+            <span class="rating-btn__interval" id="interval-easy">4 ngày</span>
+          </button>
+
+        </div>
+      </div><!-- /rating-section -->
+
+      <!-- ── 4. BOTTOM BAR ─────────────────────────────────────── -->
+      <div class="fc-bottom-bar animate-fadeIn delay-300">
+        <!-- Nút info Spaced Repetition -->
+        <button class="btn btn-ghost btn-sm" id="btn-sr-info"
+          onclick="openModal('modal-sr-info')"
+          aria-label="Tìm hiểu về Spaced Repetition">
+          Spaced Repetition là gì?
+        </button>
+
+        <div style="display:flex;gap:12px;">
+          <!-- Quay lại thẻ trước -->
+          <button class="btn btn-secondary btn-sm" id="btn-prev"
+            onclick="prevCard()"
+            aria-label="Quay lại thẻ trước">
+            ← Quay lại
+          </button>
+
+          <!-- Xem thống kê phiên -->
+          <button class="btn btn-ghost btn-sm" id="btn-stats"
+            onclick="openModal('modal-session-stats')"
+            aria-label="Xem thống kê phiên học">
+            Thống kê
+          </button>
+        </div>
+      </div>
+
+      <!-- ── 5. SESSION COMPLETE (hiển thị khi hết thẻ) ────────── -->
+      <div class="session-complete" id="session-complete" role="status" aria-live="polite">
+        <div class="session-complete__emoji">🎉</div>
+        <h2 class="session-complete__title">Hoàn thành phiên học!</h2>
+        <p class="session-complete__desc" id="session-complete-desc">
+          Bạn đã ôn tập 24 thẻ hôm nay. Quay lại vào ngày mai để ôn tiếp.
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+          <a href="dashboard.html" class="btn btn-secondary">← Về trang chủ</a>
+          <button class="btn btn-primary" onclick="restartSession()">Ôn lại phiên này</button>
+        </div>
+      </div>
+
+    </div><!-- /flashcard-page -->
+  </main>
+
+  <!-- ============================================================
+       MODAL: Spaced Repetition Info
+       ============================================================ -->
+  <div class="overlay" id="modal-sr-info" hidden onclick="closeModalOnOverlay(event, 'modal-sr-info')"
+    role="dialog" aria-modal="true" aria-labelledby="sr-info-title">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal__header">
+        <h2 class="modal__title" id="sr-info-title">Spaced Repetition là gì?</h2>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-sr-info')" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal__body">
+        <p style="font-size:var(--text-sm);line-height:var(--leading-relaxed);color:var(--color-text-secondary);margin-bottom:16px">
+          <strong style="color:var(--color-text-primary)">Spaced Repetition (SR)</strong> là kỹ thuật học tập
+          dựa trên tâm lý học nhận thức. Thay vì ôn tập đều đặn hàng ngày, SR chỉ nhắc bạn ôn
+          một từ khi bạn sắp quên nó — giúp ghi nhớ lâu hơn với ít thời gian hơn.
+        </p>
+        <p style="font-size:var(--text-sm);line-height:var(--leading-relaxed);color:var(--color-text-secondary);margin-bottom:16px">
+          Hệ thống sử dụng thuật toán <strong style="color:var(--color-primary)">SM-2</strong>:
+        </p>
+        <ul style="font-size:var(--text-sm);color:var(--color-text-secondary);list-style:disc;padding-left:20px;display:flex;flex-direction:column;gap:8px">
+          <li><strong style="color:var(--color-danger)">Quên</strong> → ôn lại ngay (&lt;1 phút)</li>
+          <li><strong style="color:var(--color-warning)">Khó</strong> → ôn sau 6 phút</li>
+          <li><strong style="color:var(--color-accent)">Được</strong> → ôn sau 1 ngày</li>
+          <li><strong style="color:var(--color-purple)">Dễ</strong> → ôn sau 4–7 ngày (tăng dần)</li>
+        </ul>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-primary" onclick="closeModal('modal-sr-info')">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: Session Stats
+       ============================================================ -->
+  <div class="overlay" id="modal-session-stats" hidden onclick="closeModalOnOverlay(event, 'modal-session-stats')"
+    role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal__header">
+        <h2 class="modal__title" id="stats-title">Thống kê phiên học</h2>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-session-stats')" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal__body" id="session-stats-body">
+        <!-- Render bằng JS -->
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-session-stats')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Script -->
+  <script src="../scripts/flashcard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', initFlashcard);
+  </script>
+
+</body>
+</html>
