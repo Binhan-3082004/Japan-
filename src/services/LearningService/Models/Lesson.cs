@@ -18,6 +18,9 @@ public class Lesson
 
     public int Order { get; set; }
 
+    public string? RequiredPrevLessonId { get; set; }
+    public bool IsLockedByDefault { get; set; } = true;
+
     public string? Description { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -25,4 +28,6 @@ public class Lesson
     // Navigation
     public ICollection<LessonVocabulary> LessonVocabularies { get; set; } = new List<LessonVocabulary>();
     public ICollection<LessonKanji> LessonKanjis { get; set; } = new List<LessonKanji>();
+    public ICollection<GrammarSection> GrammarSections { get; set; } = new List<GrammarSection>();
+    public ICollection<Quiz> Quizzes { get; set; } = new List<Quiz>();
 }

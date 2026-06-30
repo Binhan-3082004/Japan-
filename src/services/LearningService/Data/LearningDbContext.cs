@@ -15,6 +15,18 @@ public class LearningDbContext : DbContext
     public DbSet<Kanji> Kanjis { get; set; } = null!;
     public DbSet<LessonKanji> LessonKanjis { get; set; } = null!;
     public DbSet<KanjiExample> KanjiExamples { get; set; } = null!;
+    public DbSet<GrammarSection> GrammarSections { get; set; } = null!;
+    public DbSet<GrammarStructure> GrammarStructures { get; set; } = null!;
+    public DbSet<GrammarExample> GrammarExamples { get; set; } = null!;
+    public DbSet<Quiz> Quizzes { get; set; } = null!;
+    public DbSet<PracticeSession> PracticeSessions { get; set; } = null!;
+    public DbSet<PracticeMistake> PracticeMistakes { get; set; } = null!;
+    public DbSet<ComprehensiveSession> ComprehensiveSessions { get; set; } = null!;
+    public DbSet<ComprehensiveMistake> ComprehensiveMistakes { get; set; } = null!;
+    public DbSet<RankingPointLog> RankingPointLogs { get; set; } = null!;
+    public DbSet<ThemedTopic> ThemedTopics { get; set; } = null!;
+    public DbSet<ThemedPhrase> ThemedPhrases { get; set; } = null!;
+    public DbSet<UserThemedProgress> UserThemedProgresses { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -73,6 +85,78 @@ public class LearningDbContext : DbContext
             entity.ToTable("kanji_examples");
             entity.HasOne(e => e.Kanji).WithMany(k => k.Examples).HasForeignKey(e => e.KanjiId);
         });
+        
+        modelBuilder.Entity<GrammarSection>(entity => {
+            entity.ToTable("grammar_sections");
+            entity.HasOne(e => e.Lesson).WithMany(l => l.GrammarSections).HasForeignKey(e => e.LessonId);
+        });
+
+        modelBuilder.Entity<GrammarStructure>(entity => {
+            entity.ToTable("grammar_structures");
+            entity.HasOne(e => e.Section).WithMany(s => s.GrammarStructures).HasForeignKey(e => e.SectionId);
+        });
+
+        modelBuilder.Entity<GrammarExample>(entity => {
+            entity.ToTable("grammar_examples");
+            entity.HasOne(e => e.Structure).WithMany(s => s.Examples).HasForeignKey(e => e.StructureId);
+        });
+
+        modelBuilder.Entity<Quiz>(entity => {
+            entity.ToTable("quizzes");
+            entity.HasOne(e => e.Lesson).WithMany(l => l.Quizzes).HasForeignKey(e => e.LessonId);
+            entity.HasOne(e => e.Section).WithMany(s => s.Quizzes).HasForeignKey(e => e.SectionId);
+            
+            // entity.Property(e => e.Answers).HasColumnType("json");
+        });
+
+        modelBuilder.Entity<PracticeSession>(entity =>
+        {
+            entity.ToTable("practice_sessions");
+            entity.HasMany(s => s.Mistakes)
+                  .WithOne(m => m.Session)
+                  .HasForeignKey(m => m.SessionId);
+        });
+
+        modelBuilder.Entity<PracticeMistake>(entity =>
+        {
+            entity.ToTable("practice_mistakes");
+        });
+
+        modelBuilder.Entity<ComprehensiveSession>(entity =>
+        {
+            entity.ToTable("comprehensive_sessions");
+            entity.HasMany(s => s.Mistakes)
+                  .WithOne(m => m.Session)
+                  .HasForeignKey(m => m.SessionId);
+        });
+
+        modelBuilder.Entity<ComprehensiveMistake>(entity =>
+        {
+            entity.ToTable("comprehensive_mistakes");
+        });
+
+        modelBuilder.Entity<RankingPointLog>(entity =>
+        {
+            entity.ToTable("ranking_point_logs");
+        });
+
+        modelBuilder.Entity<ThemedTopic>(entity =>
+        {
+            entity.ToTable("themed_topics");
+            entity.HasOne(t => t.Lesson).WithMany().HasForeignKey(t => t.LessonId);
+        });
+
+        modelBuilder.Entity<ThemedPhrase>(entity =>
+        {
+            entity.ToTable("themed_phrases");
+            entity.HasOne(p => p.Topic).WithMany(t => t.Phrases).HasForeignKey(p => p.TopicId);
+        });
+
+        modelBuilder.Entity<UserThemedProgress>(entity =>
+        {
+            entity.ToTable("user_themed_progress");
+            entity.HasIndex(e => new { e.UserId, e.PhraseId }).IsUnique();
+        });
 
         // ────────────────────────────────────────────────────
         // SEED: Bài học cho từng cấp độ JLPT
@@ -92,16 +176,26 @@ public class LearningDbContext : DbContext
 
         foreach (var (courseId, _, totalLessons) in levelConfig)
         {
+            string? prevLessonId = null;
             for (int i = 1; i <= totalLessons; i++)
             {
                 bool isReview = i % 5 == 0;
+                string currentLessonId = $"{courseId}_lesson_{i:D2}";
+                
+                // Lesson 01 of all courses is unlocked by default
+                bool isFirstLesson = i == 1;
+
                 lessons.Add(new Lesson
                 {
-                    Id = $"{courseId}_lesson_{i:D2}",
+                    Id = currentLessonId,
                     Title = isReview ? $"Luyện tập {i / 5}" : $"Bài {i}",
                     CourseId = courseId,
-                    Order = i
+                    Order = i,
+                    IsLockedByDefault = !isFirstLesson,
+                    RequiredPrevLessonId = prevLessonId
                 });
+
+                prevLessonId = currentLessonId;
             }
         }
 

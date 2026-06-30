@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
+import { useCourseLessons } from '../hooks/useLearnData';
 import { Navbar } from '../components/Navbar';
 import styles from '../styles/lesson-detail.module.css';
 import {
@@ -8,6 +9,12 @@ import {
   scoreJapanesePronunciation,
 } from '../utils/japaneseSpeechScore';
 import { KanjiSection } from './learn/sections/KanjiSection';
+import { GrammarSection } from './learn/sections/GrammarSection';
+import { ThemedSection } from './learn/sections/ThemedSection';
+import { PracticeModal } from '../components/practice/PracticeModal';
+import { ComprehensivePracticeModal } from '../components/practice/ComprehensivePracticeModal';
+import { ThemedPracticeModal } from '../components/practice/ThemedPracticeModal';
+import StarRating from '../components/shared/StarRating';
 
 interface VocabItem {
   id: number;
@@ -27,10 +34,12 @@ const LESSON_SECTIONS = [
   { id: 'grammar', label: 'Ngữ pháp', icon: '文' },
   { id: 'listening', label: 'Nghe hiểu', icon: '🎧' },
   { id: 'reading', label: 'Đọc hiểu', icon: '📄' },
+  { id: 'themed', label: 'Tiếng Nhật theo chủ đề', icon: '🏷️' },
 ];
 
 export const LessonDetailPage = () => {
   const { courseId, lessonId } = useParams<{ courseId: string; lessonId: string }>();
+  const { refresh: refreshProgress } = useCourseLessons(courseId || '');
   const [activeSection, setActiveSection] = useState('vocabulary');
   const [vocabItems, setVocabItems] = useState<VocabItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -47,6 +56,28 @@ export const LessonDetailPage = () => {
     stars: number;
     label: string;
   } | null>(null);
+  const [showPractice, setShowPractice] = useState(false);
+  const [showComprehensive, setShowComprehensive] = useState(false);
+  const [showThemedPractice, setShowThemedPractice] = useState(false);
+  const [practiceType, setPracticeType] = useState<'vocabulary' | 'kanji'>('vocabulary');
+  const [themedStars, setThemedStars] = useState(0);
+
+  const fetchThemedStars = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`http://localhost:5000/api/lessons/practice/sessions?lessonId=${lessonId}&type=themed`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data && data.length > 0) {
+        const bestScore = Math.max(...data.map((s: any) => s.score));
+        const stars = bestScore >= 9 ? 5 : bestScore >= 8 ? 4 : 0;
+        setThemedStars(stars);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }, [lessonId]);
 
   useEffect(() => {
     const fetchVocab = async () => {
@@ -65,7 +96,8 @@ export const LessonDetailPage = () => {
       }
     };
     fetchVocab();
-  }, [lessonId]);
+    fetchThemedStars();
+  }, [lessonId, fetchThemedStars]);
 
   const handleSpeak = (text: string) => {
     const utter = new SpeechSynthesisUtterance(text);
@@ -85,46 +117,77 @@ export const LessonDetailPage = () => {
       alert('Trình duyệt không hỗ trợ nhận dạng giọng nói. Vui lòng dùng Chrome/Edge.');
       return;
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const recognition: any = new SR();
+
+    const recognition = new SR();
     recognition.lang = 'ja-JP';
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 5;
 
     const expectedLine =
       word.kanji && word.kanji !== '—' && word.kanji.trim() !== word.word.trim()
         ? `${word.word} · ${word.kanji}`
         : word.word;
 
-    recognition.onstart = () => setIsRecording(true);
-    recognition.onresult = (e: { resultIndex: number; results: SpeechRecognitionResultList }) => {
-      let transcript = '';
-      let confidence = 0;
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        transcript += res[0].transcript;
-        confidence = res[0].confidence ?? confidence;
-      }
-      transcript = transcript.trim();
-      const scored = scoreJapanesePronunciation(transcript, word.word, word.kanji, confidence);
-      const transcriptNorm = normalizeJapaneseSpeech(transcript);
-      const expectedVariantsNorm = buildExpectedVariants(word.word, word.kanji).join(' · ');
+    let timer: any;
 
-      setVoiceResult({
-        transcript,
-        transcriptNorm,
-        expectedLine,
-        expectedVariantsNorm,
-        matchPercent: Math.round(scored.matchRatio * 100),
-        confidence,
-        stars: scored.stars,
-        label: scored.label,
-      });
-      setIsRecording(false);
+    recognition.onstart = () => {
+      setIsRecording(true);
+      setVoiceResult(null);
+      // Giới hạn thời gian thu âm 4 giây để tránh engine tự end sớm hoặc treo
+      timer = setTimeout(() => {
+        recognition.stop();
+      }, 4000);
     };
-    recognition.onerror = () => setIsRecording(false);
-    recognition.onend = () => setIsRecording(false);
+
+    recognition.onresult = (e: any) => {
+      let bestScored: any = null;
+      let bestMatchPercent = -1;
+
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const result = e.results[i];
+        for (let j = 0; j < result.length; j++) {
+          const alt = result[j];
+          const transcript = alt.transcript.trim();
+          const confidence = alt.confidence ?? 0;
+          
+          const scored = scoreJapanesePronunciation(transcript, word.word, word.kanji, confidence);
+          const matchPercent = Math.round(scored.matchRatio * 100);
+
+          if (matchPercent > bestMatchPercent) {
+            bestMatchPercent = matchPercent;
+            const transcriptNorm = normalizeJapaneseSpeech(transcript);
+            const expectedVariantsNorm = buildExpectedVariants(word.word, word.kanji).join(' · ');
+            
+            bestScored = {
+              transcript,
+              transcriptNorm,
+              expectedLine,
+              expectedVariantsNorm,
+              matchPercent,
+              confidence,
+              stars: scored.stars,
+              label: scored.label,
+            };
+          }
+        }
+      }
+
+      if (bestScored) {
+        setVoiceResult(bestScored);
+      }
+    };
+
+    recognition.onerror = () => {
+      setIsRecording(false);
+      clearTimeout(timer);
+    };
+
+    recognition.onend = () => {
+      setIsRecording(false);
+      clearTimeout(timer);
+    };
+
     recognition.start();
   }, [vocabItems, currentIndex]);
 
@@ -167,20 +230,31 @@ export const LessonDetailPage = () => {
           </div>
           <nav className={styles.nav}>
             {LESSON_SECTIONS.map(s => (
-              <button
-                key={s.id}
-                className={`${styles.navItem} ${activeSection === s.id ? styles.navItemActive : ''}`}
-                onClick={() => setActiveSection(s.id)}
-              >
-                <span className={styles.navIcon}>{s.icon}</span>
-                <span>{s.label}</span>
-                {s.id === 'vocabulary' && activeSection === 'vocabulary' && (
-                  <span className={styles.navCheck}>✓</span>
+              <div key={s.id}>
+                <button
+                  className={`${styles.navItem} ${activeSection === s.id ? styles.navItemActive : ''}`}
+                  onClick={() => setActiveSection(s.id)}
+                >
+                  <span className={styles.navIcon}>{s.icon}</span>
+                  <span>{s.label}</span>
+                  {s.id === 'vocabulary' && activeSection === 'vocabulary' && (
+                    <span className={styles.navCheck}>✓</span>
+                  )}
+                </button>
+                {s.id === 'themed' && themedStars > 0 && (
+                  <div style={{ marginLeft: '45px', marginTop: '-5px', marginBottom: '10px' }}>
+                    <StarRating rating={themedStars} size={14} />
+                  </div>
                 )}
-              </button>
+              </div>
             ))}
             <div className={styles.navDivider} />
-            <button className={`${styles.navItem} ${styles.navItemPractice}`}>
+            <button 
+              className={`${styles.navItem} ${styles.navItemPractice}`}
+              onClick={() => {
+                setShowComprehensive(true);
+              }}
+            >
               <span className={styles.navIcon}>✏️</span>
               <span>Luyện tập qua bài</span>
             </button>
@@ -291,7 +365,13 @@ export const LessonDetailPage = () => {
                     )}
 
                     <div className={styles.cardFooter}>
-                      <button className={styles.btnPractice} onClick={() => setVoiceResult(null)}>
+                      <button 
+                        className={styles.btnPractice} 
+                        onClick={() => {
+                          setPracticeType('vocabulary');
+                          setShowPractice(true);
+                        }}
+                      >
                         ✏️ Luyện tập
                       </button>
                     </div>
@@ -300,13 +380,30 @@ export const LessonDetailPage = () => {
               )}
             </div>
           ) : activeSection === 'kanji' ? (
-            <KanjiSection 
-              lessonId={lessonId || ''} 
+            <KanjiSection
+              lessonId={lessonId || ''}
               lessonTitle={lessonTitle}
               onComplete={() => {
                 setActiveSection('grammar');
                 // alert('Hoàn thành phần Kanji!');
+              }}
+              onPractice={() => {
+                setPracticeType('kanji');
+                setShowPractice(true);
+              }}
+            />
+          ) : activeSection === 'grammar' ? (
+            <GrammarSection 
+              lessonId={lessonId || ''} 
+              onComplete={() => {
+                setActiveSection('listening');
+                // alert('Hoàn thành phần Ngữ pháp!');
               }} 
+            />
+          ) : activeSection === 'themed' ? (
+            <ThemedSection 
+              lessonId={lessonId || ''} 
+              onPractice={() => setShowThemedPractice(true)}
             />
           ) : (
             <div className={styles.comingSoon}>
@@ -343,8 +440,8 @@ export const LessonDetailPage = () => {
             </p>
             <div className={styles.starsContainer}>
               <div className={styles.starsOuter}>
-                <div 
-                  className={styles.starsInner} 
+                <div
+                  className={styles.starsInner}
                   style={{ width: `${(voiceResult.stars / 5) * 100}%` }}
                 />
               </div>
@@ -355,6 +452,35 @@ export const LessonDetailPage = () => {
           </div>
         </div>
       )}
+
+      {/* Practice Modals */}
+      <PracticeModal
+        isOpen={showPractice}
+        onClose={() => setShowPractice(false)}
+        lessonId={lessonId || ''}
+        type={practiceType}
+        lessonTitle={lessonTitle}
+      />
+
+      <ComprehensivePracticeModal
+        isOpen={showComprehensive}
+        onClose={() => {
+          setShowComprehensive(false);
+          refreshProgress();
+        }}
+        lessonId={lessonId || ''}
+        lessonTitle={lessonTitle}
+      />
+
+      <ThemedPracticeModal
+        isOpen={showThemedPractice}
+        onClose={() => {
+          setShowThemedPractice(false);
+          fetchThemedStars();
+        }}
+        lessonId={lessonId || ''}
+        lessonTitle={lessonTitle}
+      />
     </div>
   );
 };

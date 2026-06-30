@@ -7,9 +7,10 @@ interface KanjiSectionProps {
   lessonId: string;
   lessonTitle?: string;
   onComplete: () => void;
+  onPractice?: () => void;
 }
 
-export const KanjiSection: React.FC<KanjiSectionProps> = ({ lessonId, lessonTitle, onComplete }) => {
+export const KanjiSection: React.FC<KanjiSectionProps> = ({ lessonId, lessonTitle, onComplete, onPractice }) => {
   const { items, loading, currentIndex, setCurrentIndex, total, markViewed } = useKanji(lessonId);
 
   useEffect(() => {
@@ -69,6 +70,17 @@ export const KanjiSection: React.FC<KanjiSectionProps> = ({ lessonId, lessonTitl
 
       <div className={styles.contentBody}>
         <KanjiCard kanji={currentKanji} />
+        
+        {onPractice && (
+          <div style={{ textAlign: 'center', marginTop: '24px' }}>
+            <button 
+              className={styles.btnPractice}
+              onClick={onPractice}
+            >
+              ✏️ Luyện tập Kanji
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

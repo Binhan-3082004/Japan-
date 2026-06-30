@@ -411,3 +411,23 @@
   width: 100%;
 }
 
+.btnPractice {
+  padding: 10px 24px;
+  background: #fdf2f8;
+  border: 1px solid #f9a8d4;
+  color: #db2777;
+  border-radius: 99px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btnPractice:hover {
+  background: #fce7f3;
+  border-color: #f472b6;
+  transform: translateY(-1px);
+}
+

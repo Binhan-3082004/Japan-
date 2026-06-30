@@ -35,6 +35,22 @@ export const AdminSidebar: React.FC = () => {
           <span>Kanji</span>
         </NavLink>
 
+        <NavLink 
+          to="/admin/grammar" 
+          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
+        >
+          <span className={styles.icon}>文</span>
+          <span>Ngữ pháp</span>
+        </NavLink>
+        
+        <NavLink 
+          to="/admin/themed" 
+          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
+        >
+          <span className={styles.icon}>🏷️</span>
+          <span>Chủ đề</span>
+        </NavLink>
+
         <div className={styles.divider} />
 
         <NavLink to="/dashboard" className={styles.navItem}>

@@ -199,6 +199,10 @@
 }
 
 .tableRow:hover td { background: #FAFAFA; }
+.activeRow {
+  background: #EEEDFE !important;
+  border-left: 4px solid #534AB7 !important;
+}
 
 .tdIdx { color: #9CA3AF; width: 40px; }
 .tdWord { font-weight: 600; font-size: 17px; }

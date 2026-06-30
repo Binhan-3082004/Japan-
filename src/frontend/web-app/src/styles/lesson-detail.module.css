@@ -108,7 +108,19 @@
   margin: 8px 16px;
 }
 
-.navItemPractice { color: #534AB7; opacity: 0.6; cursor: not-allowed; }
+.navItemPractice { 
+  color: #534AB7; 
+  font-weight: 600;
+  cursor: pointer; 
+  background: #EEEDFE;
+  border-radius: 8px;
+  margin: 0 8px;
+  padding: 0 8px;
+  width: auto;
+}
+.navItemPractice:hover {
+  background: #E0DEFD;
+}
 
 /* ── Content ── */
 .content {

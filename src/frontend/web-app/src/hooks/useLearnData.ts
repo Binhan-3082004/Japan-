@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getCourseLessonsApi, getCoursesApi, getRankingApi } from '../api/learnApi';
 import { coursePrerequisites, mockCourses, mockLessonsByCourseId, myRankByPeriod, rankingByPeriod } from '../data/learnMockData';
-import { enrichLessonsWithHints, mapCourseDto, mapLessonDto, mapRankingDto } from '../mappers/learnMapper';
+import { enrichLessonsWithHints, mapCourseDto, mapRankingDto } from '../mappers/learnMapper';
 import type { Course, LessonWithStatus, MyRank, RankingEntry, RankingPeriod } from '../types/learn';
 
 /**
@@ -36,6 +36,10 @@ export const useCourses = () => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const refresh = () => setRefreshTrigger(prev => prev + 1);
+
   useEffect(() => {
     let active = true;
     const fetchCourses = async () => {
@@ -55,14 +59,18 @@ export const useCourses = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshTrigger]);
 
-  return { courses, loading };
+  return { courses, loading, refresh };
 };
 
 export const useCourseLessons = (courseId?: string) => {
   const [lessons, setLessons] = useState<LessonWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const refresh = () => setRefreshTrigger(prev => prev + 1);
 
   useEffect(() => {
     let active = true;
@@ -73,25 +81,11 @@ export const useCourseLessons = (courseId?: string) => {
         return;
       }
       setLoading(true);
-      try {
-        const data = await getCourseLessonsApi(courseId);
-        let mapped = data.map(mapLessonDto);
-
-        // Đảm bảo logic khóa bài học tuần tự được áp dụng ở Frontend (trừ Sơ cấp)
-        if (courseId !== 'so-cap') {
-          let previousCompleted = true;
-          mapped = mapped.map((lesson) => {
-            const isCompleted =
-              lesson.status === 'completed' ||
-              (typeof lesson.bestScore === 'number' && lesson.bestScore >= 70);
-            const status = isCompleted ? 'completed' : previousCompleted ? 'unlocked' : 'locked';
-            previousCompleted = isCompleted;
-            return { ...lesson, status };
-          });
-        }
-
-        if (active) setLessons(enrichLessonsWithHints(mapped));
-      } catch {
+        try {
+          const data = await getCourseLessonsApi(courseId);
+          // Trust the backend for status and progress in comprehensive mode
+          if (active) setLessons(enrichLessonsWithHints(data as any));
+        } catch {
         const source = mockLessonsByCourseId[courseId] ?? [];
         const completedIds = source.filter((item) => item.bestScore >= 70).map((item) => item.id);
         const mapped = source.map((lesson, index) => {
@@ -112,9 +106,9 @@ export const useCourseLessons = (courseId?: string) => {
     return () => {
       active = false;
     };
-  }, [courseId]);
+  }, [courseId, refreshTrigger]);
 
-  return { lessons, loading };
+  return { lessons, loading, refresh };
 };
 
 export const useLeaderboard = (_period: RankingPeriod) => {

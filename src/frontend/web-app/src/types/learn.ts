@@ -39,3 +39,48 @@ export interface MyRank {
   rank: number;
   points: number;
 }
+
+export interface PracticeQuestion {
+  id: string;
+  type: string;
+  question: string;
+  furigana?: string;
+  audioUrl?: string;
+  options: string[];
+  correctAnswer: string;
+  itemId: number;
+}
+
+export interface PracticeSession {
+  lessonId: string;
+  type: 'vocabulary' | 'kanji' | 'themed';
+  score: number;
+  totalQuestions: number;
+  timeSpentSec: number;
+  mistakes: PracticeMistake[];
+}
+
+export interface PracticeMistake {
+  itemId: number;
+  itemType: 'vocabulary' | 'kanji' | 'themed';
+  questionType: string;
+  userAnswer: string;
+  correctAnswer: string;
+}
+
+export interface ThemedPhrase {
+  id: number;
+  japanese: string;
+  vietnamese: string;
+  romaji?: string;
+  audioUrl?: string;
+  orderIndex: number;
+  stars: number;
+}
+
+export interface ThemedTopic {
+  id: number;
+  title: string;
+  orderIndex: number;
+  phrases: ThemedPhrase[];
+}

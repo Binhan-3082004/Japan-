@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
 });
 builder.Services.AddMemoryCache();
 builder.Services.AddEndpointsApiExplorer();
@@ -26,6 +27,7 @@ builder.Services.AddHttpClient("IdentityService", client =>
 
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<LearningService.Services.KanjiVGService>();
+builder.Services.AddScoped<LearningService.Services.IPracticeService, LearningService.Services.PracticeService>();
 
 // Database
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");

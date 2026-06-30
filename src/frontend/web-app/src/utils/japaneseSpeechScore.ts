@@ -88,17 +88,34 @@ export function scoreJapanesePronunciation(
       best = 1;
       break;
     }
-    if (t.startsWith(v) || v.startsWith(t)) {
-      best = Math.max(best, 0.94);
-      continue;
-    }
-    if (t.includes(v) || v.includes(t)) {
-      best = Math.max(best, 0.86);
-      continue;
-    }
+
     const maxLen = Math.max(t.length, v.length, 1);
-    const dist = levenshtein(t, v);
-    const sim = 1 - dist / maxLen;
+    let sim = 0;
+
+    // Nếu người dùng nói đầy đủ câu nhưng có thêm từ dư thừa (noise), 
+    // vẫn cho điểm cao nhưng bị trừ đi một chút dựa trên độ dài phần dư
+    if (t.includes(v)) {
+      const extraChars = t.length - v.length;
+      const penalty = (extraChars / maxLen) * 0.5; // phạt tối đa 50%
+      sim = Math.max(0.6, 1 - penalty);
+    } else {
+      const dist = levenshtein(t, v);
+      sim = 1 - dist / maxLen;
+    }
+
+    // Xử lý nới lỏng chấm điểm do khác biệt Kanji/Hiragana trong tiếng Nhật
+    const tHasKanji = /[\u4e00-\u9faf]/.test(t);
+    const vHasKanji = /[\u4e00-\u9faf]/.test(v);
+    const hasWritingMismatch = (tHasKanji !== vHasKanji) && maxLen >= 5;
+
+    if (hasWritingMismatch && sim > 0.35) {
+      // Bù đắp đáng kể (nhân 1.4) nếu có sự sai lệch cách viết (Kanji vs Kana)
+      sim = Math.min(1.0, sim * 1.4);
+    } else if (maxLen >= 8 && sim > 0.45) {
+      // Bù đắp nhẹ (nhân 1.15) cho câu dài bị nhiễu
+      sim = Math.min(1.0, sim * 1.15);
+    }
+
     // Nếu độ tương đồng quá thấp (dưới 40%), coi như không khớp (0%) để tránh gây hiểu lầm
     const adjustedSim = sim < 0.4 ? 0 : sim;
     best = Math.max(best, adjustedSim);

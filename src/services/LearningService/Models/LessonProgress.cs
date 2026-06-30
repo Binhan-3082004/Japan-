@@ -19,6 +19,13 @@ public class LessonProgress
     public bool ListeningViewed { get; set; }
     public bool ReadingViewed { get; set; }
 
+    public bool IsUnlocked { get; set; }
+    public bool IsCompleted { get; set; }
+    public int? BestScore { get; set; }
+    public int StarRating { get; set; }
+    public int AttemptCount { get; set; }
+    public DateTime? CompletedAt { get; set; }
+
     [Required]
     [MaxLength(20)]
     public string Status { get; set; } = "unlocked"; // locked, unlocked, completed

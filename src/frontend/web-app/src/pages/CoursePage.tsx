@@ -1,6 +1,7 @@
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { useCourseLessons, useCourses } from '../hooks/useLearnData';
+import StarRating from '../components/shared/StarRating';
 import styles from '../styles/learn.module.css';
 
 export const CoursePage = () => {
@@ -62,7 +63,9 @@ export const CoursePage = () => {
                   {lesson.status === 'locked' ? '🔒' : lesson.lessonType === 'review' ? '⭐' : '🌸'}
                 </span>
                 <strong>{lesson.title}</strong>
-                <span>{renderStars(lesson.stars, lesson.status === 'locked')}</span>
+                <span>
+                  <StarRating rating={lesson.stars} size={16} />
+                </span>
               </div>
             ))}
         </section>
@@ -71,7 +74,3 @@ export const CoursePage = () => {
   );
 };
 
-const renderStars = (count: number, disabled: boolean) => {
-  if (disabled) return '── ── ──';
-  return `${'★'.repeat(count)}${'☆'.repeat(5 - count)}`;
-};

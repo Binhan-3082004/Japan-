@@ -9,12 +9,14 @@ SET NAMES utf8mb4;
 
 -- ── lessons ──────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS `lessons` (
-    `id`          VARCHAR(50)  NOT NULL,
-    `title`       VARCHAR(100) NOT NULL,
-    `course_id`   VARCHAR(20)  NOT NULL,
-    `order`       INT          NOT NULL DEFAULT 0,
-    `description` TEXT         NULL,
-    `created_at`  DATETIME     NOT NULL DEFAULT NOW(),
+    `id`                      VARCHAR(50)  NOT NULL,
+    `title`                   VARCHAR(100) NOT NULL,
+    `course_id`               VARCHAR(20)  NOT NULL,
+    `order`                   INT          NOT NULL DEFAULT 0,
+    `description`             TEXT         NULL,
+    `required_prev_lesson_id` VARCHAR(50)  NULL,
+    `is_locked_by_default`    TINYINT(1)   NOT NULL DEFAULT 1,
+    `created_at`              DATETIME     NOT NULL DEFAULT NOW(),
     PRIMARY KEY (`id`),
     INDEX `idx_lessons_course_id` (`course_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -62,6 +64,12 @@ CREATE TABLE IF NOT EXISTS `lesson_progress` (
     `grammar_viewed`    TINYINT(1)   NOT NULL DEFAULT 0,
     `listening_viewed`  TINYINT(1)   NOT NULL DEFAULT 0,
     `reading_viewed`    TINYINT(1)   NOT NULL DEFAULT 0,
+    `is_unlocked`       TINYINT(1)   NOT NULL DEFAULT 0,
+    `is_completed`      TINYINT(1)   NOT NULL DEFAULT 0,
+    `best_score`        INT          NULL,
+    `star_rating`       INT          NOT NULL DEFAULT 0,
+    `attempt_count`     INT          NOT NULL DEFAULT 0,
+    `completed_at`      DATETIME     NULL,
     `status`            VARCHAR(20)  NOT NULL DEFAULT 'unlocked',
     `updated_at`        DATETIME     NOT NULL DEFAULT NOW() ON UPDATE NOW(),
     PRIMARY KEY (`id`),
@@ -128,6 +136,46 @@ CREATE TABLE IF NOT EXISTS `__EFMigrationsHistory` (
     `ProductVersion` VARCHAR(32)  NOT NULL,
     PRIMARY KEY (`MigrationId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ── comprehensive_sessions ────────────────────────────────────
+CREATE TABLE IF NOT EXISTS `comprehensive_sessions` (
+    `id`            BIGINT       NOT NULL AUTO_INCREMENT,
+    `user_id`       BIGINT       NOT NULL,
+    `lesson_id`     VARCHAR(50)  NOT NULL,
+    `vocab_score`   INT          NOT NULL,
+    `kanji_score`   INT          NOT NULL,
+    `grammar_score` INT          NOT NULL,
+    `total_score`   INT          NOT NULL,
+    `is_passed`     TINYINT(1)   NOT NULL,
+    `time_spent_sec` INT         NULL,
+    `created_at`    DATETIME     NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── comprehensive_mistakes ────────────────────────────────────
+CREATE TABLE IF NOT EXISTS `comprehensive_mistakes` (
+    `id`             BIGINT       NOT NULL AUTO_INCREMENT,
+    `session_id`     BIGINT       NOT NULL,
+    `section`        VARCHAR(50)  NOT NULL,
+    `item_id`        BIGINT       NOT NULL,
+    `question_type`  VARCHAR(100) NOT NULL,
+    `user_answer`    TEXT         NOT NULL,
+    `correct_answer` TEXT         NOT NULL,
+    PRIMARY KEY (`id`),
+    CONSTRAINT `fk_cm_session` FOREIGN KEY (`session_id`) REFERENCES `comprehensive_sessions`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── ranking_point_logs ────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS `ranking_point_logs` (
+    `id`             BIGINT       NOT NULL AUTO_INCREMENT,
+    `user_id`        BIGINT       NOT NULL,
+    `lesson_id`      VARCHAR(50)  NOT NULL,
+    `session_id`     BIGINT       NOT NULL,
+    `points_awarded` INT          NOT NULL,
+    `reason`         VARCHAR(50)  NOT NULL,
+    `created_at`     DATETIME     NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ── Seed: lessons for all JLPT levels ────────────────────────
 -- so-cap: 20 bài
@@ -233,3 +281,43 @@ VALUES
 
 INSERT IGNORE INTO `lesson_vocabulary` (`lesson_id`, `vocabulary_id`, `order_index`)
 VALUES ('n5_lesson_01', 1, 1);
+
+-- ── themed_topics ─────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS `themed_topics` (
+    `id`          INT          NOT NULL AUTO_INCREMENT,
+    `title`       VARCHAR(255) NOT NULL,
+    `lesson_id`   VARCHAR(50)  NOT NULL,
+    `order_index` INT          NOT NULL DEFAULT 1,
+    `created_at`  DATETIME     NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (`id`),
+    CONSTRAINT `fk_tt_lesson` FOREIGN KEY (`lesson_id`) REFERENCES `lessons`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── themed_phrases ────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS `themed_phrases` (
+    `id`          INT          NOT NULL AUTO_INCREMENT,
+    `topic_id`    INT          NOT NULL,
+    `japanese`    TEXT         NOT NULL,
+    `vietnamese`  TEXT         NOT NULL,
+    `romaji`      TEXT         NULL,
+    `audio_url`   VARCHAR(500) NULL,
+    `order_index` INT          NOT NULL DEFAULT 1,
+    `created_at`  DATETIME     NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (`id`),
+    CONSTRAINT `fk_tp_topic` FOREIGN KEY (`topic_id`) REFERENCES `themed_topics`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── user_themed_progress ──────────────────────────────────────
+CREATE TABLE IF NOT EXISTS `user_themed_progress` (
+    `id`          INT          NOT NULL AUTO_INCREMENT,
+    `user_id`     BIGINT       NOT NULL,
+    `phrase_id`   INT          NOT NULL,
+    `stars`       INT          NOT NULL DEFAULT 0,
+    `updated_at`  DATETIME     NOT NULL DEFAULT NOW() ON UPDATE NOW(),
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_utp_user_phrase` (`user_id`, `phrase_id`),
+    CONSTRAINT `fk_utp_phrase` FOREIGN KEY (`phrase_id`) REFERENCES `themed_phrases`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── Unlock the first lesson of each course ────────────────────
+UPDATE `lessons` SET `is_locked_by_default` = 0 WHERE `order` = 1;

@@ -1,0 +1,154 @@
+.container {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 15px;
+}
+
+.topicTitle {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0;
+}
+
+.btnPractice {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.btnPractice:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+}
+
+.japanese {
+  color: #C1272D;
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.romaji {
+  font-weight: 700;
+  color: #000;
+  margin-bottom: 8px;
+}
+
+.vietnamese {
+  color: #666;
+  font-size: 16px;
+  margin-bottom: 20px;
+}
+
+.actions {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.btnCircle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #10B981;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btnSpeak {
+  color: #10B981;
+  border-color: #10B981;
+}
+
+.btnMic {
+  color: #EF4444;
+  border-color: #EF4444;
+}
+
+.btnMicActive {
+  background: #EF4444;
+  color: white;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.stars {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.star {
+  font-size: 18px;
+  color: #CBD5E1;
+}
+
+.starFilled {
+  color: #FFD700;
+}
+
+.voiceResult {
+  margin-top: 15px;
+  font-size: 14px;
+  padding: 8px;
+  background: #f8f9fa;
+  border-radius: 6px;
+  width: 100%;
+}
+
+.matchLabel {
+  font-weight: bold;
+}
+
+.good { color: #10B981; }
+.bad { color: #EF4444; }

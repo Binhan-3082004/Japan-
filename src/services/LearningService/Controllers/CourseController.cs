@@ -35,24 +35,36 @@ public class CourseController : ControllerBase
             (id: "n1",     name: "N1",     color: "#2C2C2A", total: 45),
         };
 
-        var completions = await _context.UserLessonCompletions
-            .Where(c => c.UserId == userId)
+        var progressRecords = await _context.LessonProgresses
+            .Where(p => p.UserId == userId)
             .ToListAsync();
+
+        var legacyCompletions = await _context.UserLessonCompletions
+            .Where(c => c.UserId == userId)
+            .Select(c => c.LessonId)
+            .ToListAsync();
+
+        // Create a set of all completed lesson IDs from both sources
+        var completedLessonIds = new HashSet<string>(legacyCompletions);
+        foreach (var p in progressRecords.Where(pr => pr.IsCompleted)) {
+            completedLessonIds.Add(p.LessonId);
+        }
 
         var courseStatusMap = new Dictionary<string, int>();
         // First pass: collect progress for all courses
         foreach (var cfg in levelConfig) {
             int count = 0;
             if (cfg.id == "so-cap") {
-                count = completions.Count(c => 
-                    c.LessonId.StartsWith("so-cap") || 
-                    c.LessonId.StartsWith("hiragana") || 
-                    c.LessonId.StartsWith("katakana") ||
-                    c.LessonId.StartsWith("number") ||
-                    c.LessonId == "luyen-tap-tong-hop"
+                // Sơ cấp includes virtual IDs and lessons starting with so-cap
+                count = completedLessonIds.Count(id => 
+                    id.StartsWith("so-cap") || 
+                    id.StartsWith("hiragana") || 
+                    id.StartsWith("katakana") ||
+                    id.StartsWith("number") ||
+                    id == "luyen-tap-tong-hop"
                 );
             } else {
-                count = completions.Count(c => c.LessonId.StartsWith(cfg.id));
+                count = completedLessonIds.Count(id => id.StartsWith(cfg.id));
             }
             courseStatusMap[cfg.id] = (int)((double)count / cfg.total * 100);
         }
@@ -105,9 +117,16 @@ public class CourseController : ControllerBase
             .OrderBy(l => l.Order)
             .ToListAsync();
 
-        var completions = await _context.UserLessonCompletions
+        var progressMap = await _context.LessonProgresses
+            .Where(p => p.UserId == userId && p.LessonId.StartsWith(courseId))
+            .ToDictionaryAsync(p => p.LessonId);
+
+        var legacyCompletions = await _context.UserLessonCompletions
             .Where(c => c.UserId == userId && c.LessonId.StartsWith(courseId))
-            .ToDictionaryAsync(c => c.LessonId);
+            .Select(c => c.LessonId)
+            .ToListAsync();
+        
+        var legacySet = new HashSet<string>(legacyCompletions);
 
         if (courseId == "so-cap") {
             // Sơ cấp virtual lessons for practice tracking
@@ -119,15 +138,16 @@ public class CourseController : ControllerBase
             };
 
             var socapResult = virtualLessons.Select(l => {
-                bool isCompleted = completions.ContainsKey(l.id);
+                var p = progressMap.ContainsKey(l.id) ? progressMap[l.id] : null;
+                bool isCompleted = (p?.IsCompleted ?? false) || legacySet.Contains(l.id);
                 return new {
                     id = l.id,
                     title = l.title,
                     orderIndex = l.order,
                     lessonType = "review",
                     status = isCompleted ? "completed" : "unlocked",
-                    bestScore = isCompleted ? 100 : 0,
-                    stars = isCompleted ? 5 : 0
+                    bestScore = p?.BestScore ?? (isCompleted ? 100 : 0),
+                    stars = p?.StarRating ?? (isCompleted ? 5 : 0)
                 };
             }).ToList();
             return Ok(socapResult);
@@ -138,17 +158,14 @@ public class CourseController : ControllerBase
 
         foreach (var l in lessons)
         {
-            bool isCompleted = completions.ContainsKey(l.Id);
-            string status = "locked";
+            var p = progressMap.ContainsKey(l.Id) ? progressMap[l.Id] : null;
+            bool isCompleted = (p?.IsCompleted ?? false) || legacySet.Contains(l.Id);
+            bool isUnlocked = l.IsLockedByDefault ? (p?.IsUnlocked ?? false) : true;
+            
+            // If it's completed in legacy but no new progress record, it should still be considered unlocked
+            if (isCompleted) isUnlocked = true;
 
-            if (isCompleted)
-            {
-                status = "completed";
-            }
-            else if (previousLessonCompleted)
-            {
-                status = "unlocked";
-            }
+            string status = isCompleted ? "completed" : (isUnlocked ? "unlocked" : "locked");
 
             result.Add(new
             {
@@ -157,12 +174,9 @@ public class CourseController : ControllerBase
                 orderIndex = l.Order,
                 lessonType = l.Order % 5 == 0 ? "review" : "regular",
                 status = status,
-                bestScore = isCompleted ? 100 : 0,
-                stars = isCompleted ? 5 : 0
+                bestScore = p?.BestScore ?? (isCompleted ? 100 : 0),
+                stars = p?.StarRating ?? (isCompleted ? 5 : 0)
             });
-
-            // Cập nhật trạng thái bài trước đó cho vòng lặp sau
-            previousLessonCompleted = isCompleted;
         }
 
         return Ok(result);

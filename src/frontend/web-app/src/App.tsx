@@ -8,6 +8,8 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AdminVocabularyPage } from './pages/AdminVocabularyPage';
 import { AdminKanjiPage } from './pages/AdminKanjiPage';
+import { AdminGrammarPage } from './pages/AdminGrammarPage';
+import { AdminThemedPage } from './pages/AdminThemedPage';
 import { GuestRoute, ProtectedRoute, AdminRoute, UserOnlyRoute } from './components/ProtectedRoute';
 import { isLoggedIn, isAdmin } from './utils/auth';
 
@@ -57,6 +59,12 @@ function App() {
       } />
       <Route path="/admin/kanji" element={
         <AdminRoute><AdminKanjiPage /></AdminRoute>
+      } />
+      <Route path="/admin/grammar" element={
+        <AdminRoute><AdminGrammarPage /></AdminRoute>
+      } />
+      <Route path="/admin/themed" element={
+        <AdminRoute><AdminThemedPage /></AdminRoute>
       } />
 
       {/* Fallback */}
